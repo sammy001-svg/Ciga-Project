@@ -110,7 +110,7 @@ if (is_post()) {
             require_once __DIR__ . '/../includes/demo-data.php';
             $_SESSION['maint_log'] = remove_demo();
             log_activity('maintenance', 'Removed the sample data');
-            flash('The sample shops and listings have been removed.', 'success');
+            flash('The sample shops, products and property listings have been removed.', 'success');
             break;
 
         case 'demo_add':
@@ -118,7 +118,7 @@ if (is_post()) {
             @set_time_limit(120);
             $_SESSION['maint_log'] = seed_demo();
             log_activity('maintenance', 'Added the sample data');
-            flash('The sample shops and listings have been added.', 'success');
+            flash('The sample shops, products and property listings have been added.', 'success');
             break;
     }
 
@@ -408,17 +408,20 @@ require __DIR__ . '/../includes/dash-header.php';
         </form>
 
         <?php
-        $demoShops = (int) val("SELECT COUNT(*) FROM sellers WHERE business_reg='SAMPLE'", [], 0);
+        $demoShops  = (int) val("SELECT COUNT(*) FROM sellers WHERE business_reg='SAMPLE'", [], 0);
+        $demoHomes  = (int) val("SELECT COUNT(*) FROM properties WHERE reference LIKE 'CR-%'", [], 0);
+        $hasDemo    = $demoShops || $demoHomes;
         ?>
         <hr style="margin:1.2rem 0">
 
-        <?php if ($demoShops): ?>
+        <?php if ($hasDemo): ?>
           <p class="small muted">
-            <strong><?= $demoShops ?></strong> sample shop(s) and their listings are on the site.
+            <strong><?= $demoShops ?></strong> sample shop(s) and
+            <strong><?= $demoHomes ?></strong> sample property listing(s) are on the site.
             Clear them before you tell customers about it.
           </p>
           <form method="post"
-                data-confirm="Remove every sample shop, listing and picture? Real listings are untouched.">
+                data-confirm="Remove every sample shop, product, property and picture? Real listings are untouched.">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="demo_remove">
             <button class="btn btn-sm btn-outline btn-block" type="submit">
@@ -428,13 +431,14 @@ require __DIR__ . '/../includes/dash-header.php';
         <?php else: ?>
           <p class="small muted">
             Want something to look at while you set the site up? This adds three example shops
-            and ten listings with photographs, and can be removed again in one click.
+            with ten listings, and six property listings with photo carousels. It can be
+            removed again in one click.
           </p>
           <form method="post">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="demo_add">
             <button class="btn btn-sm btn-outline btn-block" type="submit">
-              <i class="fa fa-magic"></i> Add sample shops and products
+              <i class="fa fa-magic"></i> Add the sample data
             </button>
           </form>
         <?php endif; ?>

@@ -247,10 +247,11 @@ $pageTitle = 'Install — ' . SITE_SHORT . ' Marketplace';
                           padding:14px;background:#f4f7f3;border-radius:8px;cursor:pointer">
               <input type="checkbox" name="demo" value="1" checked style="margin-top:3px">
               <span>
-                <strong>Add sample shops and products</strong><br>
+                <strong>Add sample shops, products and property listings</strong><br>
                 <span class="muted" style="font-size:13px">
-                  Three example shops and ten listings with photographs, so you can see how the
-                  marketplace looks and works straight away. Remove it all in one click later
+                  Three example shops with ten listings, and six Ciga Realty properties with
+                  photo carousels, so you can see how the marketplace and the real estate
+                  pages look and work straight away. Remove it all in one click later
                   from <strong>Admin &rarr; Settings &rarr; Housekeeping</strong>.
                 </span>
               </span>

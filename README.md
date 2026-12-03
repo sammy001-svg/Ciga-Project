@@ -27,8 +27,9 @@ README stays outside it, so it is never published.
 Home (marketplace), Marketplace with filters, single product, **each seller's
 own storefront**, cart, checkout, order confirmation, sellers directory, become
 a seller, sign in / register / password reset, account, my orders, about,
-contact, the eight platform module pages, the six service division pages,
-terms, privacy, and a **custom "page not found"** that offers a search box.
+contact, **real estate listings and a page per property**, the six service
+division pages, terms, privacy, and a **custom "page not found"** that offers a
+search box.
 
 There is also an XML sitemap at `/sitemap.php`, rebuilt on every request from
 whatever is published, so new listings are found without anybody submitting
@@ -40,7 +41,8 @@ anything.
 * **Seller** — applies from *Become a seller*, waits for approval, then gets a
   dashboard: listings, orders, payouts, shop profile, reviews.
 * **Admin** — full back office: products, orders, categories, reviews, sellers,
-  users, payouts, enquiries, chatbot answers, page content, settings, reports.
+  users, payouts, enquiries, chatbot answers, real estate listings, page
+  content, settings, reports.
 
 ---
 
@@ -146,16 +148,17 @@ Sign in at `/login.php` with the admin account, then use the menu at `/admin/`.
    use and paste the account details buyers should pay into; the details appear
    at checkout and on the confirmation page. Nothing is charged automatically,
    so each payment is marked received by hand under Admin → Orders.
-3. **Pages** — the module and service pages, and *About us*, are stored in the
+3. **Pages** — the service division pages and *About us* are stored in the
    database. If you want the original wording from the old website word for
    word, paste it in here; the text shipped with the installer is a rewrite in
    the same voice, not a copy.
-4. **Categories** — rename or add sectors; each one shows in the marketplace
+4. **Real estate** — add the properties Ciga Realty has on its books. See §5c.
+5. **Categories** — rename or add sectors; each one shows in the marketplace
    filter and in the main menu.
-5. **Chatbot** — the *Answer book* tab holds the questions it can answer.
+6. **Chatbot** — the *Answer book* tab holds the questions it can answer.
    *Questions it could not answer* shows what visitors asked that it missed:
    add answers for those, and it gets better every week.
-6. **Users** — add staff and give them the admin role.
+7. **Users** — add staff and give them the admin role.
 
 ---
 
@@ -263,11 +266,16 @@ or remove at any time:
   ginger, honey, concrete blocks, sawn planks and a cutlass, priced in USD
   with stock levels, units and minimum order quantities;
 * **twenty photographs**, two per listing, resized and thumbnailed by the
-  normal upload pipeline.
+  normal upload pipeline;
+* **six property listings** for Ciga Realty — a villa, a serviced apartment,
+  an office floor, a family home, a beachfront plot and a warehouse, three for
+  sale and three to let — with **thirty photographs** between them, so the
+  carousels have something to show.
 
 **Removing it is one click and takes only its own rows.** Every sample shop is
-marked internally, and the remove button deletes shops carrying that mark,
-their listings and their picture files. It will not touch a real shop even if
+marked internally, and the sample properties carry `CR-` references; the remove
+button deletes shops and properties carrying those marks, their listings and
+their picture files. It will not touch a real shop even if
 a real merchant happens to register the same shop name — in that case the
 sample shop quietly takes a different web address instead. Order history is
 left alone: if somebody bought a sample product while you were trying things
@@ -280,16 +288,50 @@ can never be e-mailed.
 
 ### Where the photographs come from
 
-They are in `assets/img/samples/`. All twenty are public-domain / CC0 images,
+They are in `assets/img/samples/` (products) and `assets/img/properties/`
+(real estate). All fifty are public-domain / CC0 images,
 which carry no attribution requirement and no licence to breach — chosen
 deliberately so that the sample data cannot create a copyright problem for
 you. Stock-agency photographs were **not** used: an agency licence attaches to
 a particular use by a particular buyer, so it would not transfer to this
 project.
 
-They are sample data, not brand assets. Once real sellers have uploaded their
-own photographs, remove the sample data; you can delete the
-`assets/img/samples/` folder too if you want the disk space back.
+They are sample data, not brand assets. The property photographs in particular
+are **stock images of buildings that are not yours** — replace them with
+photographs of the actual properties before the site goes live. Once you have,
+remove the sample data; you can delete the `assets/img/samples/` and
+`assets/img/properties/` folders too if you want the disk space back.
+
+## 5c. Real estate listings
+
+**Real Estate** in the main menu replaces what used to be *Platform Modules*.
+It holds the properties Ciga Realty has for sale or to let.
+
+**The listings page** (`/properties.php`) is a filtered grid: search by area,
+type or reference, narrow by property type, town, bedrooms and price range,
+switch between *For sale* and *To let*, and sort by price, size, date or
+featured-first. The menu dropdown links straight to each listing as well as to
+the two switches.
+
+**Each property has its own page** with a **photo carousel** across the top:
+arrows, dots, a counter, a thumbnail strip and keyboard arrow keys. The slides
+are a scroll-snapping strip, so **swiping works on a phone and the carousel
+still works with JavaScript turned off** — the script only adds the controls.
+Under it sit the price, the figures (bedrooms, bathrooms, floor area, plot),
+the description, a feature list, and an **enquiry form** that files straight
+into Admin → Enquiries tagged as a property enquiry, with the listing's
+reference in the subject line so nobody has to ask which house it was about.
+
+**Adding a property**: Admin → Real estate → *New listing*. Fill in the title,
+price, type, figures and description, then attach photographs — several at a
+time. On the edit screen you can reorder them, caption them and delete them;
+**the first photograph is the cover** used in the grids, the menu and when the
+page is shared. Mark a listing *Featured* to pin it to the top and show it on
+the home page, set it to *Sold / let* to keep the page up with a Sold badge, or
+*Hidden* to take it off the site without deleting it.
+
+Photographs go through the same pipeline as product pictures: resized to
+1600px, a 500px thumbnail written alongside, EXIF stripped (see §5a).
 
 ## 6. The chatbot
 
@@ -376,6 +418,18 @@ you choose otherwise.
 
 * **Page copy** is held in the `pages` database table rather than hard-coded, so
   all of it is editable from Admin → Pages without touching a file.
+
+* **The group's divisions are named "Ciga"** — Ciga Realty, Ciga AgriWorld,
+  Ciga Supply and Logistics, Ciga Oil, Energy and Gas, Ciga Infrastructure and
+  Mining. The parent company keeps its full legal name, *Creative Investment
+  Group Africa LLC*, in the site name and the footer.
+
+* **The platform-module pages were removed.** AgriTrace360, LiveTrace,
+  LandMap360, MineWatch, ForestGuard, AquaTrace, BlueCarbon360 and CarbonTrace
+  no longer have pages, and `module.php` is gone; their place in the menu is
+  taken by **Real Estate** (§5c). The `pages.kind` column is now
+  `ENUM('page','service')`. If you ever want them back, they were CMS pages —
+  Admin → Pages → *New page* recreates one in a few minutes.
 
 ---
 
