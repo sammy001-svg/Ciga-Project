@@ -1,0 +1,95 @@
+# ---------------------------------------------------------------------------
+# Creative Investment Group Africa — marketplace
+# Apache / cPanel configuration. Safe to leave as-is on shared hosting.
+# ---------------------------------------------------------------------------
+
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# -------------------------------------------------------- character encoding
+AddDefaultCharset UTF-8
+
+# ------------------------------------------------------------ error pages
+# These paths are read from the domain root. If the site is ever installed in
+# a subfolder, put that folder in front, e.g. /shop/404.php.
+ErrorDocument 404 /404.php
+ErrorDocument 403 /404.php
+
+# ------------------------------------------------- keep private files private
+# Nothing under includes/ is meant to be opened in a browser. The patterns
+# match at any depth, so they still hold if the site lives in a subfolder.
+RedirectMatch 404 (?i)(^|/)includes/
+RedirectMatch 404 (?i)(^|/)\.git
+
+# Config, SQL dumps, logs, editor leftovers and dotfiles.
+<FilesMatch "(?i)(^\.|\.(sql|sql\.gz|log|ini|bak|old|orig|save|swp|swo|dist|lock|json|md|yml|yaml|sh)$|~$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ...but the two files browsers legitimately ask for stay reachable.
+<FilesMatch "(?i)^(robots\.txt|sitemap\.xml|favicon\.ico|site\.webmanifest|manifest\.json)$">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Allow from all
+  </IfModule>
+</FilesMatch>
+
+# --------------------------------------------------------- response headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  # Stop the browser caching pages that contain somebody's account details.
+  <FilesMatch "(?i)\.php$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  </FilesMatch>
+  # Hide which PHP build is running.
+  Header unset X-Powered-By
+  Header always unset X-Powered-By
+</IfModule>
+
+# ---------------------------------------------------------------- compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml \
+      text/javascript application/javascript application/json \
+      application/xml application/rss+xml image/svg+xml
+</IfModule>
+
+# -------------------------------------------------------------- static caching
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css                "access plus 7 days"
+  ExpiresByType application/javascript  "access plus 7 days"
+  ExpiresByType image/jpeg              "access plus 1 month"
+  ExpiresByType image/png               "access plus 1 month"
+  ExpiresByType image/webp              "access plus 1 month"
+  ExpiresByType image/svg+xml           "access plus 1 month"
+  ExpiresByType font/woff2              "access plus 1 year"
+</IfModule>
+
+# ----------------------------------------------------------- upload ceilings
+# Ignored on hosts that lock php_value; set the same numbers in cPanel's
+# "MultiPHP INI Editor" if uploads of a few MB are rejected.
+<IfModule mod_php.c>
+  php_value upload_max_filesize 8M
+  php_value post_max_size 12M
+  php_value max_execution_time 60
+  php_flag  display_errors off
+</IfModule>
+
+# ------------------------------------------------------------------- HTTPS
+# Uncomment both lines once the SSL certificate is issued in cPanel
+# (Security -> SSL/TLS Status -> Run AutoSSL).
+# RewriteEngine On
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]

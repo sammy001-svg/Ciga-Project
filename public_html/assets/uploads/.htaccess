@@ -1,0 +1,62 @@
+# Uploads are visitor-supplied files. Nothing in this tree may ever execute.
+
+# Kill every handler Apache might attach to an uploaded file.
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php5.c>
+  php_flag engine off
+</IfModule>
+
+# cPanel usually runs PHP through suPHP / FCGI / LSAPI, where php_flag is
+# ignored, so strip the handlers by name as well.
+<IfModule mod_suphp.c>
+  suPHP_Engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .shtml .shtm .fcgi .asp .aspx .jsp
+RemoveType    .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .shtml .shtm
+AddType text/plain .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .shtml .shtm
+
+# No scripts, no .htaccess overrides from here down, no directory listings.
+Options -ExecCGI -Indexes -Includes
+
+# Only serve what the marketplace actually puts here: pictures.
+<FilesMatch "(?i)\.(jpe?g|png|gif|webp|avif|svg|bmp|ico)$">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Allow from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "(?i)\.(?!jpe?g$|png$|gif$|webp$|avif$|svg$|bmp$|ico$)[a-z0-9]+$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# An SVG can carry JavaScript, so never let the browser run it inline.
+<FilesMatch "(?i)\.svg$">
+  <IfModule mod_headers.c>
+    Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    Header set X-Content-Type-Options "nosniff"
+  </IfModule>
+</FilesMatch>
+
+# Product photos rarely change: let browsers keep them.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png  "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/gif  "access plus 1 month"
+</IfModule>

@@ -1,0 +1,21 @@
+# Runtime uploads (seller/product/chat images). The installer re-creates the
+# sample images from assets/img/, so only the folder skeleton is tracked.
+public_html/assets/uploads/**
+!public_html/assets/uploads/.htaccess
+!public_html/assets/uploads/*/
+!public_html/assets/uploads/**/.gitkeep
+
+# Stray local page dumps
+public_html/p80.html
+public_html/p8000.html
+
+# Logs, OS and editor files
+*.log
+error_log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

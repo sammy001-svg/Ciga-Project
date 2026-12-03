@@ -1,0 +1,26 @@
+# Every published listing, shop and page is listed in the sitemap below, so
+# search engines pick up new stock without anybody submitting anything.
+# If the site moves to another domain, change this line to match.
+Sitemap: https://ciga-africa.com/sitemap.php
+
+User-agent: *
+Allow: /
+
+# Nothing useful for a search engine, and some of it is private.
+Disallow: /admin/
+Disallow: /seller/
+Disallow: /api/
+Disallow: /install/
+Disallow: /includes/
+Disallow: /cart.php
+Disallow: /checkout.php
+Disallow: /account.php
+Disallow: /my-orders.php
+Disallow: /order-success.php
+Disallow: /login.php
+Disallow: /register.php
+Disallow: /logout.php
+Disallow: /forgot-password.php
+Disallow: /marketplace.php?*
+
+Crawl-delay: 5
