@@ -1,11 +1,4 @@
-# Runtime uploads (seller/product/chat images). The installer re-creates the
-# sample images from assets/img/, so only the folder skeleton is tracked.
-public_html/assets/uploads/**
-!public_html/assets/uploads/.htaccess
-!public_html/assets/uploads/*/
-!public_html/assets/uploads/**/.gitkeep
-
-# Stray local page dumps
+# Local test snapshots of rendered pages (not part of the site)
 public_html/p80.html
 public_html/p8000.html
 
@@ -19,4 +12,3 @@ desktop.ini
 .idea/
 *.swp
 *~
-
