@@ -29,7 +29,7 @@ $prefix   = $dashArea . '/';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>?v=1.0">
+<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>?v=1.1">
 <link rel="stylesheet" href="<?= e(asset('css/dashboard.css')) ?>?v=1.0">
 </head>
 <body class="dash">

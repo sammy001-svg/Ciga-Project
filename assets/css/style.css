@@ -1457,9 +1457,11 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
   }
   .shop-stat { margin-bottom: 0; }
   .shop-contact { margin-top: 0; margin-left: auto; }
-  .nav, .header-actions .user-menu-toggle span { display: none; }
+  .nav, .header-actions .user-menu-toggle > span:not(.avatar) { display: none; }
+  .header-actions .user-menu-toggle { padding: .35rem .6rem .35rem .35rem; gap: .35em; }
   .nav-toggle { display: inline-flex; }
-  .header-inner { min-height: 72px; justify-content: space-between; }
+  .brand { flex: 0 1 auto; min-width: 0; }
+  .header-inner { min-height: 70px; justify-content: space-between; gap: 16px; }
   .header-actions { margin-left: auto; }
   .topbar-list li:nth-child(n+3) { display: none; }
   .section { padding: 60px 0; }
@@ -1501,6 +1503,12 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .field-row, .field-row-3 { grid-template-columns: 1fr; }
   .topbar { display: none; }
+  .site-header .wrap { padding: 0 14px; }
+  .header-inner { min-height: 64px; gap: 10px; }
+  .brand img { max-height: 36px; }
+  .header-actions { gap: 6px; }
+  .header-actions .icon-btn { width: 38px; height: 38px; font-size: .95rem; flex: 0 0 auto; }
+  .header-actions .btn-sm { padding: .48rem .85rem; font-size: .78rem; }
   .product-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
   .product-body { padding: 14px; }
   .product-title { font-size: .92rem; }
@@ -1522,6 +1530,21 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
   .spec-list li { flex-direction: column; gap: 2px; }
   .spec-list li span:first-child { width: auto; }
   .panel-tabs button { padding: .75rem 1rem; font-size: .85rem; }
+}
+
+@media (max-width: 420px) {
+  .site-header .wrap { padding: 0 12px; }
+  .header-inner { min-height: 60px; gap: 8px; }
+  .brand img { max-height: 32px; }
+  .header-actions { gap: 5px; }
+  .header-actions .icon-btn { width: 34px; height: 34px; font-size: .9rem; }
+  .cart-count { min-width: 17px; height: 17px; line-height: 17px; font-size: .64rem; top: -2px; right: -2px; }
+  .header-actions .btn-sm { padding: .42rem .7rem; font-size: .75rem; }
+}
+
+@media (max-width: 359px) {
+  .header-actions .btn-sm { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .header-actions .btn-sm span { display: none; }
 }
 
 @media print {
