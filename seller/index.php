@@ -101,8 +101,54 @@ $lowStockList = all(
 $dashTitle = 'Dashboard';
 $dashSub   = $seller['shop_name'];
 
+$limitWhy = null;
+if (subs_enabled() && !can_post_product($seller, $why) && subscription_ok($seller)) {
+    $limitWhy = $why;             // paid up, but out of listing allowance
+}
+
 require __DIR__ . '/../includes/dash-header.php';
 ?>
+
+<!-- -------------------------------------------------------- subscription -->
+<?php if (subs_enabled() && $subState !== 'off'): ?>
+  <?php
+  $sub   = active_subscription($sellerId);
+  $limit = seller_product_limit($seller);
+  $used  = seller_product_count($sellerId);
+  ?>
+  <div class="sub-state sub-state-<?= $subState === 'due' ? 'due' : 'ok' ?>">
+    <i class="fa fa-<?= $subState === 'due' ? 'exclamation-triangle' : 'id-card-o' ?>"></i>
+    <div style="flex:1 1 auto;min-width:0">
+      <h4><?= e($sub['package_name'] ?? 'Your subscription') ?>
+        <?php if ($limit > 0): ?>
+          <span class="badge badge-<?= $used >= $limit ? 'warn' : 'ok' ?>">
+            <?= $used ?> of <?= $limit ?> listings used</span>
+        <?php else: ?>
+          <span class="badge badge-ok">Unlimited listings</span>
+        <?php endif; ?>
+      </h4>
+      <p>
+        Paid up to <strong><?= e(date_nice($seller['subscription_ends_on'])) ?></strong>
+        — <?= $subDays === 0 ? 'the last day is today'
+             : $subDays . ' day' . ($subDays === 1 ? '' : 's') . ' left' ?>.
+        <?php if ($subState === 'due'): ?>
+          <strong>Renew now</strong> to keep your listings on the marketplace — a new period
+          starts the day after this one ends, so you lose nothing.
+        <?php endif; ?>
+        <a href="<?= e(url('subscription.php')) ?>"><?= $subState === 'due'
+            ? 'Renew now' : 'Manage your subscription' ?></a>.
+      </p>
+    </div>
+  </div>
+<?php endif; ?>
+
+<?php if (subs_enabled() && ($limitWhy ?? null)): ?>
+  <div class="alert alert-warn">
+    <i class="fa fa-exclamation-circle"></i>
+    <span><?= e($limitWhy) ?>
+      <a href="<?= e(url('pricing.php')) ?>">Compare the packages</a>.</span>
+  </div>
+<?php endif; ?>
 
 <!-- ---------------------------------------------------------- shop status -->
 <?php if ($productCount === 0): ?>

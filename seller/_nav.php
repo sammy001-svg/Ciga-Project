@@ -35,6 +35,16 @@ $lowStock = (int) val(
     [$sellerId], 0
 );
 
+/* Where the subscription stands, so the menu can say so. */
+$subState = subs_enabled() ? subscription_state($seller) : 'off';
+$subDays  = subscription_days_left($seller);
+$subPill  = null;
+if ($subState === 'due') {
+    $subPill = max(0, (int) $subDays) . 'd';
+} elseif ($subState === 'lapsed' || $subState === 'none') {
+    $subPill = '!';
+}
+
 $dashArea = 'seller';
 $dashNav  = [
     'Overview' => [
@@ -53,6 +63,12 @@ $dashNav  = [
         ['Shop profile', 'profile.php',      'fa-shopping-bag', null],
     ],
 ];
+
+if (subs_enabled()) {
+    // Written from the site root, because the subscription page lives outside
+    // seller/ - it is the one page a lapsed seller must still be able to open.
+    $dashNav['Shop'][] = ['Subscription', '/subscription.php', 'fa-id-card-o', $subPill];
+}
 
 $dashActions = '<a class="btn btn-sm" href="' . e(url('seller/product-form.php')) . '">'
              . '<i class="fa fa-plus"></i> Post a product</a>';

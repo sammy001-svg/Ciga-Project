@@ -4,6 +4,7 @@
  */
 
 require __DIR__ . '/_nav.php';
+require_once __DIR__ . '/../includes/partials.php';
 
 $errors = [];
 
@@ -18,11 +19,16 @@ if (is_post()) {
         'whatsapp'       => mb_substr(input('whatsapp'), 0, 40),
         'address'        => mb_substr(input('address'), 0, 255),
         'city'           => mb_substr(input('city'), 0, 100),
-        'country'        => mb_substr(input('country'), 0, 100),
         'business_reg'   => mb_substr(input('business_reg'), 0, 100),
         'payout_method'  => mb_substr(input('payout_method'), 0, 60),
         'payout_details' => mb_substr(input('payout_details'), 0, 255),
     ];
+
+    [$cc, $cName, $rc, $rName] = resolve_place(input('country_code'), input('region_code'));
+    $d['country_code'] = $cc;
+    $d['country']      = $cName;
+    $d['region_code']  = $rc;
+    $d['region']       = $rName;
 
     if (mb_strlen($d['shop_name']) < 2) {
         $errors['shop_name'] = 'Your shop needs a name.';
@@ -34,6 +40,11 @@ if (is_post()) {
     }
     if (mb_strlen($d['description']) < 20) {
         $errors['description'] = 'Please describe your business in a sentence or two.';
+    }
+    if (!$cc) {
+        $errors['country_code'] = 'Please choose the country you trade from.';
+    } elseif (!$rc) {
+        $errors['region_code'] = 'Please choose your ' . strtolower(region_label($cc)) . '.';
     }
 
     // Optional new logo.
@@ -95,8 +106,9 @@ $checklist = [
     'A banner picture'       => !empty($seller['banner']),
     'A phone number'         => mb_strlen(preg_replace('/\D/', '', (string) $seller['phone'])) >= 7,
     'A WhatsApp number'      => mb_strlen(preg_replace('/\D/', '', (string) $seller['whatsapp'])) >= 7,
-    'Your town and address'  => trim((string) $seller['city']) !== ''
-                                && trim((string) $seller['address']) !== '',
+    'Where you trade from'   => trim((string) $seller['city']) !== ''
+                                && trim((string) $seller['address']) !== ''
+                                && trim((string) ($seller['region'] ?? '')) !== '',
     'Where to send your money' => trim((string) $seller['payout_details']) !== '',
     'At least one listing'   => (int) val("SELECT COUNT(*) FROM products
                                             WHERE seller_id=? AND status='approved'",
@@ -105,7 +117,7 @@ $checklist = [
 $doneCount = count(array_filter($checklist));
 $percent   = (int) round($doneCount / max(1, count($checklist)) * 100);
 
-$place = trim(($seller['city'] ?? '') . ', ' . ($seller['country'] ?? ''), ', ') ?: 'Liberia';
+$place = place_line($seller) ?: 'Liberia';
 
 $dashTitle = 'Shop profile';
 $dashSub   = 'What buyers see about your business';
@@ -324,15 +336,11 @@ require __DIR__ . '/../includes/dash-header.php';
             <input id="address" name="address" value="<?= e($seller['address']) ?>">
           </div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="city">Town / city</label>
-              <input id="city" name="city" value="<?= e($seller['city']) ?>">
-            </div>
-            <div class="field">
-              <label for="country">Country</label>
-              <input id="country" name="country" value="<?= e($seller['country']) ?>">
-            </div>
+          <?php place_fields($seller, $errors); ?>
+
+          <div class="field">
+            <label for="city">Town / city</label>
+            <input id="city" name="city" value="<?= e($seller['city']) ?>">
           </div>
         </div>
       </div>

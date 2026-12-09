@@ -4,6 +4,8 @@
  */
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/geo.php';
+require_once __DIR__ . '/subscriptions.php';
 
 /* ------------------------------------------------------------- current user */
 
@@ -94,6 +96,25 @@ function require_seller(): void
         flash('Finish setting up your shop to continue.', 'info');
         redirect('become-seller.php');
     }
+    // A shop trades while it is paid up. Everything else in the seller area is
+    // closed until it is, but subscription.php itself stays open - locking a
+    // seller out of the page they pay on would be a trap.
+    //
+    // Checked before the status, because with subscriptions on it is the
+    // payment that is outstanding, not a review: sending somebody to the
+    // "awaiting approval" page would tell them to wait for the wrong thing.
+    if (subs_enabled() && !subscription_ok($s)) {
+        $state = subscription_state($s);
+        flash($state === 'awaiting'
+            ? 'We are checking your payment. Your seller area opens as soon as it is confirmed.'
+            : ($state === 'none'
+                ? 'Choose a subscription package to start posting your products.'
+                : 'Your subscription has run out, so your shop and its listings are on hold. '
+                  . 'Renew below to put them back on the marketplace.'),
+            $state === 'awaiting' ? 'info' : 'warn');
+        redirect('subscription.php');
+    }
+
     if ($s['status'] === 'pending') {
         flash('Your shop is awaiting approval by our team. You will be notified by email.', 'info');
         redirect('seller-pending.php');
@@ -249,14 +270,31 @@ function create_user(array $d, string $role = 'buyer'): array
         return [null, 'An account already uses that email address. Try signing in instead.'];
     }
 
+    // Where they are. Required on the public form; optional here so that an
+    // account created by an admin, or by the installer, does not need it.
+    [$cc, $cName, $rc, $rName] = resolve_place($d['country_code'] ?? '', $d['region_code'] ?? '');
+
+    if (!empty($d['place_required'])) {
+        if (!$cc) {
+            return [null, 'Please choose the country you are in.'];
+        }
+        if (!$rc) {
+            return [null, 'Please choose your ' . strtolower(region_label($cc)) . '.'];
+        }
+    }
+
     $id = insert('users', [
-        'name'       => $name,
-        'email'      => $email,
-        'password'   => password_hash($pass, PASSWORD_DEFAULT),
-        'phone'      => mb_substr(trim($d['phone'] ?? ''), 0, 40),
-        'role'       => $role,
-        'status'     => 'active',
-        'created_at' => date('Y-m-d H:i:s'),
+        'name'         => $name,
+        'email'        => $email,
+        'password'     => password_hash($pass, PASSWORD_DEFAULT),
+        'phone'        => mb_substr(trim($d['phone'] ?? ''), 0, 40),
+        'country_code' => $cc,
+        'country'      => $cName,
+        'region_code'  => $rc,
+        'region'       => $rName,
+        'role'         => $role,
+        'status'       => 'active',
+        'created_at'   => date('Y-m-d H:i:s'),
     ]);
 
     return [$id, null];

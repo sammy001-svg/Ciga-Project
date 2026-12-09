@@ -247,7 +247,7 @@ require __DIR__ . '/../includes/dash-header.php';
         <p style="margin-bottom:.8rem">
           <strong style="color:var(--ink);font-family:var(--head)"><?= e($order['buyer_name']) ?></strong><br>
           <?= e($order['address']) ?><br>
-          <?= e(trim($order['city'] . ', ' . $order['country'], ', ')) ?>
+          <?= e(place_line($order)) ?>
         </p>
 
         <div class="summary-row"><span>Phone</span>

@@ -82,6 +82,24 @@ if (is_post()) {
             flash('The approval settings have been saved.', 'success');
             break;
 
+        case 'subscriptions':
+            $wasOn = subs_enabled();
+            setting_set('subscriptions_enabled', input('subscriptions_enabled') === '1' ? '1' : '0');
+            setting_set('subscription_grace_days',
+                        (string) max(1, min(365, (int) input('subscription_grace_days', 30))));
+            setting_set('subscription_warn_days',
+                        (string) max(1, min(60, (int) input('subscription_warn_days', 7))));
+            setting_set('subscription_intro', mb_substr(input('subscription_intro'), 0, 600));
+
+            // Switching it on must not empty the marketplace: every shop that
+            // was already trading gets the complimentary period first.
+            if (!$wasOn && input('subscriptions_enabled') === '1') {
+                $_SESSION['maint_log'] = ensure_subscriptions();
+            }
+            log_activity('settings_save', 'Updated the subscription settings');
+            flash('The subscription settings have been saved.', 'success');
+            break;
+
         /* ------------------------------------------------------ housekeeping */
 
         case 'indexes':
@@ -97,6 +115,20 @@ if (is_post()) {
             $_SESSION['maint_log'] = rebuild_thumbnails();
             log_activity('maintenance', 'Rebuilt the picture thumbnails');
             flash('The pictures have been processed.', 'success');
+            break;
+
+        case 'geo':
+            @set_time_limit(120);
+            $_SESSION['maint_log'] = array_merge(ensure_place_columns(), ensure_geo());
+            log_activity('maintenance', 'Refreshed the country and county lists');
+            flash('The country and county lists are up to date.', 'success');
+            break;
+
+        case 'subs':
+            @set_time_limit(120);
+            $_SESSION['maint_log'] = ensure_subscriptions();
+            log_activity('maintenance', 'Checked the seller subscriptions');
+            flash('The subscriptions have been checked.', 'success');
             break;
 
         case 'prune':
@@ -315,6 +347,85 @@ require __DIR__ . '/../includes/dash-header.php';
       </div>
     </form>
 
+    <!-- seller subscriptions -->
+    <form method="post">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="subscriptions">
+
+      <div class="dash-card">
+        <div class="dash-card-head">
+          <h3>Seller subscriptions<small>Whether a shop has to pay to trade</small></h3>
+        </div>
+        <div class="dash-card-body">
+
+          <?php
+          $paidUp  = (int) val("SELECT COUNT(*) FROM sellers
+                                 WHERE status='approved' AND subscription_ends_on >= '" . today() . "'",
+                               [], 0);
+          $offAir  = (int) val("SELECT COUNT(*) FROM sellers
+                                 WHERE status='approved'
+                                   AND (subscription_ends_on IS NULL
+                                        OR subscription_ends_on < '" . today() . "')", [], 0);
+          $onOffer = count(active_packages());
+          ?>
+
+          <label class="check mb-3">
+            <input type="checkbox" name="subscriptions_enabled" value="1"
+                   <?= subs_enabled() ? 'checked' : '' ?>>
+            <span><strong>Charge sellers a subscription</strong><br>
+              <span class="small muted">On: a shop trades only while it is paid up, and its
+                listings come off the marketplace when the period ends. Off: every approved shop
+                trades freely and nobody is asked to pay.</span></span>
+          </label>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="subscription_grace_days">Complimentary days</label>
+              <input id="subscription_grace_days" name="subscription_grace_days"
+                     type="number" min="1" max="365"
+                     value="<?= (int) setting('subscription_grace_days', '30') ?>">
+              <p class="hint">Given to a shop that was already trading when you switch this on,
+                 so nothing vanishes from the marketplace overnight.</p>
+            </div>
+            <div class="field">
+              <label for="subscription_warn_days">Warn this many days ahead</label>
+              <input id="subscription_warn_days" name="subscription_warn_days"
+                     type="number" min="1" max="60"
+                     value="<?= (int) setting('subscription_warn_days', '7') ?>">
+              <p class="hint">When a seller starts seeing “renew soon” in their dashboard.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="subscription_intro">What the pricing page says at the top</label>
+            <textarea id="subscription_intro" name="subscription_intro"
+                      style="min-height:90px"><?= e(setting('subscription_intro', '')) ?></textarea>
+          </div>
+
+          <div class="alert alert-<?= $onOffer ? 'info' : 'warn' ?>" style="margin-bottom:0">
+            <i class="fa fa-<?= $onOffer ? 'info-circle' : 'exclamation-circle' ?>"></i>
+            <span>
+              <?php if (!$onOffer): ?>
+                <strong>No package is on offer</strong>, so no seller can subscribe and no new
+                shop can go live. <a href="<?= e(url('admin/packages.php')) ?>">Add a package</a>.
+              <?php else: ?>
+                <?= $onOffer ?> package<?= $onOffer === 1 ? '' : 's' ?> on offer ·
+                <?= $paidUp ?> shop<?= $paidUp === 1 ? '' : 's' ?> paid up<?php
+                if ($offAir): ?> · <strong><?= $offAir ?></strong> off the marketplace<?php
+                endif; ?>.
+                <a href="<?= e(url('admin/subscriptions.php')) ?>">Open subscriptions</a>.
+              <?php endif; ?>
+            </span>
+          </div>
+        </div>
+        <div class="dash-card-foot">
+          <button class="btn btn-sm btn-block" type="submit">
+            <i class="fa fa-save"></i> Save
+          </button>
+        </div>
+      </div>
+    </form>
+
     <!-- system -->
     <div class="dash-card">
       <div class="dash-card-head"><h3>This installation</h3></div>
@@ -395,6 +506,22 @@ require __DIR__ . '/../includes/dash-header.php';
           <input type="hidden" name="action" value="indexes">
           <button class="btn btn-sm btn-outline btn-block" type="submit">
             <i class="fa fa-database"></i> Check the database indexes
+          </button>
+        </form>
+
+        <form method="post" class="mb-2">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="subs">
+          <button class="btn btn-sm btn-outline btn-block" type="submit">
+            <i class="fa fa-id-card-o"></i> Check the seller subscriptions
+          </button>
+        </form>
+
+        <form method="post" class="mb-2">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="geo">
+          <button class="btn btn-sm btn-outline btn-block" type="submit">
+            <i class="fa fa-globe"></i> Refresh the country and county lists
           </button>
         </form>
 

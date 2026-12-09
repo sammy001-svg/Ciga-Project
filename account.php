@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/partials.php';
 require_login();
 
 $me = current_user();
@@ -23,13 +24,18 @@ if (is_post()) {
         } elseif (one('SELECT id FROM users WHERE email=? AND id<>?', [$email, $me['id']])) {
             flash('Another account already uses that email address.', 'error');
         } else {
+            [$cc, $cName, $rc, $rName] = resolve_place(input('country_code'), input('region_code'));
+
             update('users', [
-                'name'    => $name,
-                'email'   => $email,
-                'phone'   => $phone,
-                'address' => mb_substr(input('address'), 0, 255),
-                'city'    => mb_substr(input('city'), 0, 100),
-                'country' => mb_substr(input('country'), 0, 100),
+                'name'         => $name,
+                'email'        => $email,
+                'phone'        => $phone,
+                'address'      => mb_substr(input('address'), 0, 255),
+                'city'         => mb_substr(input('city'), 0, 100),
+                'country_code' => $cc,
+                'country'      => $cName,
+                'region_code'  => $rc,
+                'region'       => $rName,
             ], 'id=?', [$me['id']]);
             flash('Your details have been saved.', 'success');
         }
@@ -79,6 +85,11 @@ $missing = [];
 if (!trim((string) $me['phone']))   { $missing['phone']   = 'a phone number'; }
 if (!trim((string) $me['address'])) { $missing['address'] = 'a delivery address'; }
 if (!trim((string) $me['city']))    { $missing['city']    = 'your town or city'; }
+if (!trim((string) ($me['region'] ?? ''))) {
+    $missing['region'] = ($me['country_code'] ?? '')
+        ? 'your ' . strtolower(region_label($me['country_code']))
+        : 'the country and county you are in';
+}
 
 /* The shop, if this account also sells. */
 $myShop = $me['role'] === 'seller'
@@ -256,7 +267,7 @@ require __DIR__ . '/includes/header.php';
               <address class="acct-address">
                 <strong><?= e($me['name']) ?></strong><br>
                 <?= nl2br(e($me['address'])) ?><br>
-                <?= e(trim(($me['city'] ?? '') . ', ' . ($me['country'] ?? ''), ', ')) ?>
+                <?= e(place_line($me)) ?>
                 <?php if ($me['phone']): ?><br><?= e($me['phone']) ?><?php endif; ?>
               </address>
             <?php else: ?>
@@ -339,15 +350,11 @@ require __DIR__ . '/includes/header.php';
                    placeholder="House number, street, district">
           </div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="city">Town / city</label>
-              <input id="city" name="city" value="<?= e($me['city']) ?>">
-            </div>
-            <div class="field">
-              <label for="country">Country</label>
-              <input id="country" name="country" value="<?= e($me['country'] ?: 'Liberia') ?>">
-            </div>
+          <?php place_fields($me, [], false); ?>
+
+          <div class="field">
+            <label for="city">Town / city</label>
+            <input id="city" name="city" value="<?= e($me['city']) ?>">
           </div>
 
           <button class="btn" type="submit"><i class="fa fa-save"></i> Save my details</button>

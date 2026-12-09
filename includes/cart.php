@@ -23,10 +23,16 @@ function cart_owner(): array
 function cart_items(): array
 {
     [$where, $params] = cart_owner();
+    // A line whose shop has lapsed reads as unavailable, which the cart and
+    // checkout pages already know how to show.
+    $live = seller_live_sql('s');
+
     return all(
         "SELECT ci.id AS cart_id, ci.qty,
                 p.id, p.name, p.slug, p.price, p.sale_price, p.stock, p.unit,
-                p.status, p.seller_id,
+                CASE WHEN p.status='approved' AND (s.id IS NULL OR $live)
+                     THEN p.status ELSE 'unavailable' END AS status,
+                p.seller_id,
                 s.shop_name, s.slug AS shop_slug,
                 (SELECT file FROM product_images WHERE product_id=p.id ORDER BY sort,id LIMIT 1) AS image
            FROM cart_items ci
@@ -190,7 +196,10 @@ function place_order(array $buyer): array
             'buyer_phone'    => $buyer['phone'],
             'address'        => $buyer['address'],
             'city'           => $buyer['city'],
-            'country'        => $buyer['country'],
+            'country_code'   => $buyer['country_code'] ?? null,
+            'country'        => $buyer['country']      ?? null,
+            'region_code'    => $buyer['region_code']  ?? null,
+            'region'         => $buyer['region']       ?? null,
             'notes'          => $buyer['notes'] ?? '',
             'subtotal'       => $totals['subtotal'],
             'shipping'       => $totals['shipping'],
@@ -272,7 +281,7 @@ function notify_order(int $orderId): void
         'New order ' . $order['order_no'] . ' (' . money($order['total']) . ')',
         '<p>A new order has been placed by ' . e($order['buyer_name']) . ' ('
         . e($order['buyer_email']) . ', ' . e($order['buyer_phone']) . ').</p>' . $table
-        . '<p>Deliver to: ' . e($order['address'] . ', ' . $order['city'] . ', ' . $order['country']) . '</p>'
+        . '<p>Deliver to: ' . e(trim($order['address'] . ', ' . place_line($order), ', ')) . '</p>'
     );
 
     // One note per seller involved.
@@ -308,7 +317,7 @@ function notify_order(int $orderId): void
  */
 function find_products(array $f = []): array
 {
-    $where  = ["p.status='approved'", "(s.status='approved' OR s.id IS NULL)"];
+    $where  = ["p.status='approved'", '(' . seller_live_sql('s') . ' OR s.id IS NULL)'];
     $params = [];
 
     // Search every word separately, so "palm oil 5 litre" still finds the
@@ -404,7 +413,8 @@ function get_product($idOrSlug): ?array
         'SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                 s.shop_name, s.slug AS shop_slug, s.city AS shop_city, s.country AS shop_country,
                 s.logo AS shop_logo, s.description AS shop_desc, s.status AS shop_status,
-                s.id AS shop_id, s.created_at AS shop_since
+                s.id AS shop_id, s.created_at AS shop_since,
+                s.subscription_ends_on AS shop_ends_on
            FROM products p
            LEFT JOIN sellers s    ON s.id = p.seller_id
            LEFT JOIN categories c ON c.id = p.category_id

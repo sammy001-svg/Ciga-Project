@@ -4,17 +4,25 @@
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/partials.php';
 
 if (logged_in()) {
     redirect(home_for_role());
 }
 
-$v = ['name' => '', 'email' => '', 'phone' => '', 'intent' => input('as') === 'seller' ? 'seller' : 'buyer'];
+$v = [
+    'name'         => '',
+    'email'        => '',
+    'phone'        => '',
+    'country_code' => DEFAULT_COUNTRY,
+    'region_code'  => '',
+    'intent'       => input('as') === 'seller' ? 'seller' : 'buyer',
+];
 
 if (is_post()) {
     csrf_check();
 
-    foreach (['name', 'email', 'phone'] as $k) {
+    foreach (['name', 'email', 'phone', 'country_code', 'region_code'] as $k) {
         $v[$k] = input($k);
     }
     $v['intent'] = input('intent') === 'seller' ? 'seller' : 'buyer';
@@ -23,10 +31,13 @@ if (is_post()) {
         flash('Please accept the terms to create an account.', 'error');
     } else {
         [$id, $err] = create_user([
-            'name'     => $v['name'],
-            'email'    => $v['email'],
-            'phone'    => $v['phone'],
-            'password' => $_POST['password'] ?? '',
+            'name'           => $v['name'],
+            'email'          => $v['email'],
+            'phone'          => $v['phone'],
+            'password'       => $_POST['password'] ?? '',
+            'country_code'   => $v['country_code'],
+            'region_code'    => $v['region_code'],
+            'place_required' => true,
         ], 'buyer');
 
         if ($err) {
@@ -98,6 +109,9 @@ require __DIR__ . '/includes/header.php';
                      placeholder="+231…" value="<?= e($v['phone']) ?>">
             </div>
           </div>
+
+          <?php place_fields($v); ?>
+          <p class="hint">We use this to show you sellers and delivery options near you.</p>
 
           <div class="field">
             <label for="password">Password <span class="req">*</span></label>

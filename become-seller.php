@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/partials.php';
 
 // Not signed in: show the pitch and send them to register as a seller.
 if (!logged_in()) {
@@ -23,13 +24,25 @@ if (!logged_in()) {
                business, post what you sell, and we put it in front of buyers looking for exactly
                that.</p>
 
+            <?php
+            $cheapest = null;
+            foreach (active_packages() as $p) {
+                $m = (float) $p['price_monthly'];
+                if ($m > 0 && ($cheapest === null || $m < $cheapest)) { $cheapest = $m; }
+            }
+            $pitch = [
+                ['fa-dashboard',    'Your own dashboard',    'Manage products, stock, orders and payouts in one place.'],
+                ['fa-shield',       'Verified seller badge', 'Buyers see that our team has checked your business.'],
+                ['fa-truck',        'Logistics support',     'Our own logistics division can move your goods when you need it.'],
+            ];
+            array_unshift($pitch, subs_enabled() && $cheapest !== null
+                ? ['fa-tags', 'Packages from ' . money($cheapest) . ' a month',
+                   'Pay monthly, quarterly or yearly — the longer the period, the less per month.']
+                : ['fa-money', 'Free to list',
+                   'No monthly fee. We take a small commission only on completed sales.']);
+            ?>
             <div class="grid mt-3" style="gap:14px">
-              <?php foreach ([
-                  ['fa-money',        'Free to list',          'No monthly fee. We take a small commission only on completed sales.'],
-                  ['fa-dashboard',    'Your own dashboard',    'Manage products, stock, orders and payouts in one place.'],
-                  ['fa-shield',       'Verified seller badge', 'Buyers see that our team has checked your business.'],
-                  ['fa-truck',        'Logistics support',     'Our own logistics division can move your goods when you need it.'],
-              ] as [$icon, $title, $text]): ?>
+              <?php foreach ($pitch as [$icon, $title, $text]): ?>
                 <div class="fc-item" style="color:var(--body)">
                   <i class="fa <?= e($icon) ?>" style="background:var(--grad-green);color:#fff;
                      width:48px;height:48px;border-radius:13px;display:grid;place-items:center;
@@ -46,6 +59,11 @@ if (!logged_in()) {
               <a class="btn btn-lg" href="<?= e(url('register.php?as=seller')) ?>">
                 <i class="fa fa-user-plus"></i> Register as a seller
               </a>
+              <?php if (subs_enabled() && active_packages()): ?>
+                <a class="btn btn-outline btn-lg" href="<?= e(url('pricing.php')) ?>">
+                  <i class="fa fa-tags"></i> See the packages
+                </a>
+              <?php endif; ?>
               <a class="btn btn-outline btn-lg" href="<?= e(url('login.php')) ?>">
                 I already have an account
               </a>
@@ -65,13 +83,18 @@ if (!logged_in()) {
 
 $existing = current_seller();
 if ($existing) {
+    if (!subscription_ok($existing)) {
+        redirect('subscription.php');
+    }
     redirect($existing['status'] === 'approved' ? 'seller/index.php' : 'seller-pending.php');
 }
 
 $me = current_user();
 $v  = [
     'shop_name' => '', 'sector' => '', 'description' => '', 'phone' => $me['phone'] ?? '',
-    'whatsapp'  => '', 'address' => '', 'city' => '', 'country' => 'Liberia',
+    'whatsapp'  => '', 'address' => '', 'city' => '',
+    'country_code' => ($me['country_code'] ?? '') ?: DEFAULT_COUNTRY,
+    'region_code'  => $me['region_code'] ?? '',
     'business_reg' => '', 'payout_method' => 'mobile_money', 'payout_details' => '',
 ];
 $errors = [];
@@ -89,6 +112,11 @@ if (is_post()) {
     if (one('SELECT id FROM sellers WHERE shop_name=?', [$v['shop_name']])) $errors['shop_name'] = 'Another shop already uses that name.';
     if (mb_strlen(preg_replace('/\D/', '', $v['phone'])) < 7)       $errors['phone']     = 'Please give a phone number buyers can reach you on.';
     if (mb_strlen($v['city']) < 2)                                  $errors['city']      = 'Please give the town or city you trade from.';
+
+    [$cc, $cName, $rc, $rName] = resolve_place($v['country_code'], $v['region_code']);
+    if (!$cc) $errors['country_code'] = 'Please choose the country you trade from.';
+    elseif (!$rc) $errors['region_code'] = 'Please choose your ' . strtolower(region_label($cc)) . '.';
+
     if (mb_strlen($v['description']) < 20)                          $errors['description'] = 'Please describe your business in a sentence or two.';
     if (empty($_POST['agree']))                                     $errors['agree']     = 'Please accept the seller terms.';
 
@@ -101,7 +129,11 @@ if (is_post()) {
     }
 
     if (!$errors) {
-        $auto = setting('auto_approve_sellers', '0') === '1';
+        // With subscriptions on, the shop is not approved here: verifying the
+        // first payment is what approves it, so the application and the money
+        // are one step rather than two that can disagree.
+        $subs = subs_enabled() && active_packages();
+        $auto = !$subs && setting('auto_approve_sellers', '0') === '1';
 
         $sellerId = insert('sellers', [
             'user_id'         => $me['id'],
@@ -113,7 +145,10 @@ if (is_post()) {
             'whatsapp'        => $v['whatsapp'],
             'address'         => $v['address'],
             'city'            => $v['city'],
-            'country'         => $v['country'] ?: 'Liberia',
+            'country_code'    => $cc,
+            'country'         => $cName,
+            'region_code'     => $rc,
+            'region'          => $rName,
             'business_reg'    => $v['business_reg'],
             'sector'          => $v['sector'],
             'payout_method'   => $v['payout_method'],
@@ -132,7 +167,8 @@ if (is_post()) {
             'New seller application — ' . $v['shop_name'],
             '<p><strong>' . e($v['shop_name']) . '</strong> has applied to sell on the marketplace.</p>'
             . '<p>Contact: ' . e($me['name']) . ' — ' . e($me['email']) . ', ' . e($v['phone']) . '<br>'
-            . 'Location: ' . e(trim($v['city'] . ', ' . $v['country'], ', ')) . '<br>'
+            . 'Location: ' . e(place_line(['city' => $v['city'], 'region' => $rName,
+                                            'country' => $cName])) . '<br>'
             . 'Sector: ' . e($v['sector'] ?: '—') . '</p>'
             . '<blockquote style="border-left:3px solid #09a223;padding-left:12px">'
             . nl2br(e($v['description'])) . '</blockquote>'
@@ -146,10 +182,21 @@ if (is_post()) {
             . ($auto
                 ? '<p>Your shop <strong>' . e($v['shop_name']) . '</strong> is live. Sign in to your '
                   . 'seller dashboard and post your first product.</p>'
-                : '<p>Thank you for applying to sell on the ' . e(SITE_SHORT) . ' marketplace. Our '
-                  . 'team is reviewing <strong>' . e($v['shop_name']) . '</strong> and will be in '
-                  . 'touch, usually within one working day.</p>')
+                : ($subs
+                    ? '<p>Thank you for registering <strong>' . e($v['shop_name']) . '</strong> on '
+                      . 'the ' . e(SITE_SHORT) . ' marketplace. One step is left: choose a '
+                      . 'subscription package and send us the payment. Your shop goes live as soon '
+                      . 'as we have confirmed it.</p>'
+                    : '<p>Thank you for applying to sell on the ' . e(SITE_SHORT) . ' marketplace. '
+                      . 'Our team is reviewing <strong>' . e($v['shop_name']) . '</strong> and will '
+                      . 'be in touch, usually within one working day.</p>'))
         );
+
+        if ($subs) {
+            flash('Your shop is registered. One step left — choose your subscription package.',
+                  'success');
+            redirect('subscription.php');
+        }
 
         flash($auto
             ? 'Your shop is live. You can post your first product now.'
@@ -257,20 +304,16 @@ require __DIR__ . '/includes/header.php';
             <input id="address" name="address" value="<?= e($v['address']) ?>">
           </div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="city">Town / city <span class="req">*</span></label>
-              <input id="city" name="city" required
-                     class="<?= isset($errors['city']) ? 'input-error' : '' ?>"
-                     value="<?= e($v['city']) ?>">
-              <?php if (isset($errors['city'])): ?>
-                <div class="error-text"><?= e($errors['city']) ?></div>
-              <?php endif; ?>
-            </div>
-            <div class="field">
-              <label for="country">Country</label>
-              <input id="country" name="country" value="<?= e($v['country']) ?>">
-            </div>
+          <?php place_fields($v, $errors); ?>
+
+          <div class="field">
+            <label for="city">Town / city <span class="req">*</span></label>
+            <input id="city" name="city" required
+                   class="<?= isset($errors['city']) ? 'input-error' : '' ?>"
+                   value="<?= e($v['city']) ?>">
+            <?php if (isset($errors['city'])): ?>
+              <div class="error-text"><?= e($errors['city']) ?></div>
+            <?php endif; ?>
           </div>
 
           <h4 style="margin-top:2rem">How we pay you</h4>

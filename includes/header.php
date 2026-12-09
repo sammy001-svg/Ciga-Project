@@ -132,6 +132,9 @@ $jsonLd    = $jsonLd    ?? null;
                 <?= e($c['name']) ?></a></li>
             <?php endforeach; ?>
             <li><a href="<?= e(url('sellers.php')) ?>"><strong>Browse sellers</strong></a></li>
+            <?php if (subs_enabled()): ?>
+              <li><a href="<?= e(url('pricing.php')) ?>">Seller packages &amp; pricing</a></li>
+            <?php endif; ?>
           </ul>
         </li>
 
@@ -274,6 +277,9 @@ $jsonLd    = $jsonLd    ?? null;
       <li><a href="<?= e(url('login.php')) ?>">Sign in</a></li>
       <li><a href="<?= e(url('register.php')) ?>">Create an account</a></li>
       <li><a href="<?= e(url('become-seller.php')) ?>">Sell with us</a></li>
+      <?php if (subs_enabled()): ?>
+        <li><a href="<?= e(url('pricing.php')) ?>">Seller packages</a></li>
+      <?php endif; ?>
     <?php endif; ?>
   </ul>
 </nav>

@@ -178,16 +178,29 @@
 
   /* ------------------------------------------------- payment option cards */
 
+  /* A page can hold more than one of these groups - the subscribe page has a
+     billing period and a payment method - so each one only ever clears its
+     own radio group, never every card on the page. */
+
   $$('.pay-option').forEach(function (opt) {
     var radio = opt.querySelector('input[type=radio]');
     if (!radio) return;
 
     function sync() {
-      $$('.pay-option').forEach(function (o) { o.classList.remove('selected'); });
-      var checked = document.querySelector('.pay-option input[type=radio]:checked');
-      if (checked) checked.closest('.pay-option').classList.add('selected');
+      var group = $$('.pay-option input[type=radio][name="' + radio.name + '"]');
+      group.forEach(function (r) {
+        var card = r.closest('.pay-option');
+        if (card) card.classList.toggle('selected', r.checked);
+      });
     }
-    opt.addEventListener('click', function () { radio.checked = true; sync(); });
+    opt.addEventListener('click', function (e) {
+      // Let a link or a real control inside the card do its own job.
+      if (e.target.closest('a, button, input, textarea, select')) {
+        if (e.target !== radio) return;
+      }
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     radio.addEventListener('change', sync);
     if (radio.checked) opt.classList.add('selected');
   });
@@ -387,4 +400,155 @@
       if (f) f.submit();
     });
   });
+
+  /* ------------------------------------------ country -> county cascade */
+
+  /* The county list arrives server-rendered, so this only has to handle the
+     case where somebody changes the country. Each country calls its
+     subdivisions something different, so the label moves with the list. */
+
+  $$('select[data-country-select]').forEach(function (countrySel) {
+    var form      = countrySel.closest('form') || document;
+    var regionSel = form.querySelector('select[data-region-select]');
+    var labelEl   = form.querySelector('[data-region-label]');
+    if (!regionSel) return;
+
+    var cache = {};
+
+    function fill(data) {
+      var label = data.label || 'Region';
+      var star  = regionSel.hasAttribute('required') ? ' <span class="req">*</span>' : '';
+
+      if (labelEl) labelEl.innerHTML = label + star;
+      regionSel.setAttribute('data-label', label);
+
+      regionSel.innerHTML = '';
+      var first = document.createElement('option');
+      first.value = '';
+      first.textContent = data.regions.length
+        ? 'Choose your ' + label.toLowerCase()
+        : 'Not applicable';
+      regionSel.appendChild(first);
+
+      data.regions.forEach(function (r) {
+        var o = document.createElement('option');
+        o.value = r.code;
+        o.textContent = r.name;
+        regionSel.appendChild(o);
+      });
+
+      regionSel.disabled = false;
+    }
+
+    countrySel.addEventListener('change', function () {
+      var code = countrySel.value;
+
+      if (!code) {
+        regionSel.innerHTML = '<option value="">Choose a country first</option>';
+        regionSel.disabled  = true;
+        return;
+      }
+
+      if (cache[code]) { fill(cache[code]); return; }
+
+      regionSel.disabled  = true;
+      regionSel.innerHTML = '<option value="">Loading…</option>';
+
+      fetch(base + '/api/regions.php?country=' + encodeURIComponent(code))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          cache[code] = d;
+          fill(d);
+        })
+        .catch(function () {
+          /* Offer the plain text box rather than a dead select. */
+          regionSel.innerHTML = '<option value="">Could not load the list - please reload</option>';
+          regionSel.disabled  = false;
+        });
+    });
+  });
+
+  /* ------------------------------------------- subscribe: the amount due */
+
+  /* The package cards carry all three prices, so changing the billing period
+     reprices the page without a round trip. The server still works out what
+     is owed from the package and period it is sent - this is only the figure
+     the seller reads before they pay. */
+
+  var subForm = $('#subscribeForm');
+  if (subForm) {
+    var totalEl = subForm.querySelector('[data-total]');
+    var noteEl  = subForm.querySelector('[data-total-note]');
+    var units   = { monthly: 'month', quarterly: 'quarter', yearly: 'year' };
+    var months  = { monthly: 1, quarterly: 3, yearly: 12 };
+
+    function currency(n) {
+      // Match the symbol the page is already printing.
+      var sample = (totalEl && totalEl.getAttribute('data-symbol')) || '$';
+      return sample + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function repriceCards(period) {
+      $$('[data-price-for]', subForm).forEach(function (el) {
+        el.style.display = el.getAttribute('data-price-for') === period ? '' : 'none';
+      });
+    }
+
+    function retotal() {
+      var pkg    = subForm.querySelector('[data-plan-radio]:checked');
+      var period = subForm.querySelector('[data-period-radio]:checked');
+      if (!pkg || !period || !totalEl) return;
+
+      var amount = parseFloat(pkg.getAttribute('data-' + period.value) || '0');
+      repriceCards(period.value);
+
+      if (!(amount > 0)) {
+        totalEl.textContent = 'Talk to us';
+        if (noteEl) {
+          noteEl.textContent = 'That package is not sold for that period — pick another, '
+                             + 'or get in touch and we will arrange it.';
+        }
+        return;
+      }
+
+      totalEl.textContent = currency(amount);
+      if (noteEl) {
+        var m = months[period.value] || 1;
+        noteEl.textContent = 'for one ' + (units[period.value] || 'period')
+          + (m > 1 ? ' — ' + currency(amount / m) + ' a month' : '');
+      }
+    }
+
+    $$('[data-plan-radio], [data-period-radio]', subForm).forEach(function (r) {
+      r.addEventListener('change', retotal);
+    });
+    retotal();
+  }
+
+  /* ----------------------------------------------------------- accordion */
+
+  /* Open on arrival so the answers are readable with no script; the script
+     closes all but the first and then lets them be toggled. */
+
+  var faqs = $$('.faq-item');
+  if (faqs.length) {
+    faqs.forEach(function (item, i) {
+      var q = item.querySelector('.faq-q');
+      var a = item.querySelector('.faq-a');
+      if (!q || !a) return;
+
+      a.style.display = i === 0 ? 'block' : 'none';
+      q.setAttribute('aria-expanded', i === 0 ? 'true' : 'false');
+
+      q.addEventListener('click', function () {
+        var open = q.getAttribute('aria-expanded') === 'true';
+        faqs.forEach(function (other) {
+          var oq = other.querySelector('.faq-q');
+          var oa = other.querySelector('.faq-a');
+          if (oq && oa) { oq.setAttribute('aria-expanded', 'false'); oa.style.display = 'none'; }
+        });
+        if (!open) { q.setAttribute('aria-expanded', 'true'); a.style.display = 'block'; }
+      });
+    });
+  }
 })();

@@ -184,6 +184,31 @@ function resolve_reply(string $message): array
                 null, true];
     }
 
+    // Seller packages: "how much does it cost to sell", "what are your plans"
+    if (subs_enabled()
+        && preg_match('/\b(package|packages|subscription|subscribe|plan|plans|pricing|price list'
+                    . '|how much (?:does it |to )?(?:cost|charge)|monthly fee|seller fee'
+                    . '|cost to sell|charge to sell)\b/i', $message)
+        && !preg_match('/\b(delivery|shipping|product|item)\b/i', $message)) {
+
+        $pkgs = active_packages();
+        if ($pkgs) {
+            $list = '';
+            foreach ($pkgs as $pk) {
+                $list .= '<li><strong>' . e($pk['name']) . '</strong> — '
+                       . e(money($pk['price_monthly'])) . ' a month, '
+                       . e(money($pk['price_quarterly'])) . ' a quarter or '
+                       . e(money($pk['price_yearly'])) . ' a year · '
+                       . e(strtolower(package_limit_label($pk))) . '</li>';
+            }
+            return ['Buying is always free. To sell, you take one of these packages:'
+                  . '<ul style="margin:.5em 0 0;padding-left:1.1em">' . $list . '</ul>'
+                  . '<a href="' . e(url('pricing.php')) . '">See what each one includes</a>. '
+                  . 'We also take a small commission on completed sales.',
+                    null, false];
+        }
+    }
+
     // Greetings
     if (preg_match('/^\s*(hi|hey|hello|good (morning|afternoon|evening)|yo|howdy)\b/i', $message)) {
         return ['Hello! I can help with buying, selling, orders, delivery and our property '
@@ -299,6 +324,19 @@ function ask_ai(string $message): ?string
         $facts .= "- {$pr['title']} ({$pr['property_kind']}, {$pr['city']}, "
                 . ($pr['listing_type'] === 'rent' ? 'to let' : 'for sale') . "): {$pr['subtitle']}\n";
     }
+    if (subs_enabled() && active_packages()) {
+        $facts .= "\nSELLER PACKAGES (buying is free; these are for sellers only):\n";
+        foreach (active_packages() as $pk) {
+            $facts .= "- {$pk['name']}: " . money($pk['price_monthly']) . '/month, '
+                    . money($pk['price_quarterly']) . '/quarter, '
+                    . money($pk['price_yearly']) . '/year; ' . package_limit_label($pk)
+                    . ($pk['tagline'] ? " - {$pk['tagline']}" : '') . "\n";
+        }
+        $facts .= "A shop trades only while its subscription is paid up; when it lapses the "
+                . "listings come off the marketplace until it is renewed, and nothing is "
+                . "deleted.\n";
+    }
+
     $facts .= "\nSERVICE DIVISIONS:\n";
     foreach (all("SELECT title, subtitle FROM pages WHERE kind='service' AND status='active' ORDER BY sort") as $s) {
         $facts .= "- {$s['title']}: {$s['subtitle']}\n";

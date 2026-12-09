@@ -9,7 +9,7 @@ require_once __DIR__ . '/includes/cart.php';
 $slug = trim((string) input('slug'));
 
 $shop = $slug !== ''
-    ? one("SELECT * FROM sellers WHERE slug=? AND status='approved'", [$slug])
+    ? one('SELECT * FROM sellers s WHERE s.slug=? AND ' . seller_live_sql('s'), [$slug])
     : null;
 
 if (!$shop) {
@@ -85,7 +85,7 @@ $feedback = all(
     [$shopId]
 );
 
-$place = trim(($shop['city'] ?? '') . ', ' . ($shop['country'] ?? ''), ', ') ?: 'Liberia';
+$place = place_line($shop) ?: 'Liberia';
 
 /* -------------------------------------------------------------- page details */
 
@@ -112,7 +112,8 @@ $jsonLd = [
         '@type'          => 'PostalAddress',
         'streetAddress'  => $shop['address'] ?: '',
         'addressLocality' => $shop['city'] ?: '',
-        'addressCountry' => 'LR',
+        'addressRegion'  => $shop['region'] ?? '',
+        'addressCountry' => ($shop['country_code'] ?? '') ?: DEFAULT_COUNTRY,
     ],
 ];
 if (!empty($shop['logo'])) {

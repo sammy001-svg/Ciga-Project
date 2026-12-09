@@ -21,7 +21,8 @@ $filters = [
 $cats = active_categories();
 
 $shop = $filters['seller']
-    ? one('SELECT * FROM sellers WHERE slug=? AND status=\'approved\'', [$filters['seller']])
+    ? one('SELECT * FROM sellers s WHERE s.slug=? AND ' . seller_live_sql('s'),
+          [$filters['seller']])
     : null;
 
 $activeCat = $filters['category']
@@ -73,7 +74,7 @@ require __DIR__ . '/includes/header.php';
           </h3>
           <p class="small muted mb-1">
             <i class="fa fa-map-marker"></i>
-            <?= e(trim(($shop['city'] ?: '') . ', ' . ($shop['country'] ?: ''), ', ')) ?>
+            <?= e(place_line($shop)) ?>
             <?php if ($shop['sector']): ?> &nbsp;·&nbsp; <?= e($shop['sector']) ?><?php endif; ?>
             &nbsp;·&nbsp; Selling since <?= e(date('M Y', strtotime($shop['created_at']))) ?>
           </p>

@@ -4,30 +4,34 @@ A multi-vendor marketplace for Creative Investment Group Africa, built in plain
 PHP and MySQL so it runs on a standard cPanel account with no build step, no
 Composer and no command-line access.
 
-Everything that gets uploaded to the server lives in `public_html/`. This
-README stays outside it, so it is never published.
+Everything in this folder is the site itself: its contents go into
+`public_html` on the server. This README is the only thing worth leaving
+behind — delete it from the server if you would rather not publish it.
 
 ---
 
 ## 1. What is in here
 
+The site is the whole project folder: `index.php` sits at the top level, and
+everything here goes straight into `public_html` on the server.
+
 | Folder | What it holds |
 | --- | --- |
-| `public_html/` | the whole site — upload the **contents** of this folder |
-| `public_html/includes/` | configuration, database, helpers, header/footer, chatbot markup |
-| `public_html/install/` | one-time web installer — **delete it after setup** |
-| `public_html/admin/` | admin back office |
-| `public_html/seller/` | seller back office |
-| `public_html/api/` | small JSON endpoints: cart, chatbot, enquiry |
-| `public_html/assets/` | stylesheets, scripts, brand images, uploaded pictures |
-| `public_html/assets/uploads/products/thumb/` | small copies made automatically, used in listings |
+| *(top level)* | the public pages — home, marketplace, product, cart, checkout and the rest |
+| `includes/` | configuration, database, helpers, header/footer, chatbot markup, the country lists |
+| `install/` | one-time web installer — **delete it after setup** |
+| `admin/` | admin back office |
+| `seller/` | seller back office |
+| `api/` | small JSON endpoints: cart, chatbot, enquiry, counties |
+| `assets/` | stylesheets, scripts, brand images, uploaded pictures |
+| `assets/uploads/products/thumb/` | small copies made automatically, used in listings |
 
 ### The pages a visitor sees
 
 Home (marketplace), Marketplace with filters, single product, **each seller's
 own storefront**, cart, checkout, order confirmation, sellers directory, become
-a seller, sign in / register / password reset, account, my orders, about,
-contact, **real estate listings and a page per property**, the six service
+a seller, **seller pricing**, sign in / register / password reset, account, my
+orders, about, contact, **real estate listings and a page per property**, the six service
 division pages, terms, privacy, and a **custom "page not found"** that offers a
 search box.
 
@@ -38,8 +42,9 @@ anything.
 ### Roles
 
 * **Buyer** — registers, browses, adds to cart, checks out, reviews what they bought.
-* **Seller** — applies from *Become a seller*, waits for approval, then gets a
-  dashboard: listings, orders, payouts, shop profile, reviews.
+* **Seller** — applies from *Become a seller*, waits for approval, **takes a
+  subscription** (§5e), then gets a dashboard: listings, orders, payouts, shop
+  profile, reviews.
 * **Admin** — full back office: products, orders, categories, reviews, sellers,
   users, payouts, enquiries, chatbot answers, real estate listings, page
   content, settings, reports.
@@ -73,9 +78,9 @@ cPanel → **MySQL® Databases**
 
 cPanel → **File Manager** → `public_html`
 
-Upload a zip of everything **inside** this project's `public_html/` folder and
-extract it there. The site should end up with `index.php` directly in
-`public_html/`, not in `public_html/public_html/`.
+Upload a zip of everything in this project folder and extract it there. The
+site should end up with `index.php` directly in `public_html/`, not inside a
+subfolder.
 
 If the site will live in a subfolder or on an add-on domain, that is fine — the
 code works out its own URL.
@@ -131,7 +136,7 @@ Visit `https://your-domain/install/` and work through three screens:
 3. Check `assets/uploads` is `0755` (File Manager → right-click → *Change
    Permissions*). Only set `0777` if uploads actually fail.
 4. cPanel → **SSL/TLS Status** → *Run AutoSSL*, then uncomment the three
-   `RewriteEngine` lines at the bottom of `public_html/.htaccess` to force HTTPS.
+   `RewriteEngine` lines at the bottom of `.htaccess` to force HTTPS.
 5. cPanel → **Email Accounts** → create `info@your-domain` so outgoing mail is
    sent from an address that exists.
 
@@ -152,13 +157,15 @@ Sign in at `/login.php` with the admin account, then use the menu at `/admin/`.
    database. If you want the original wording from the old website word for
    word, paste it in here; the text shipped with the installer is a rewrite in
    the same voice, not a copy.
-4. **Real estate** — add the properties Ciga Realty has on its books. See §5c.
-5. **Categories** — rename or add sectors; each one shows in the marketplace
+4. **Packages** — the seller price list. Three are seeded; set your own prices
+   and listing allowances before you invite sellers. See §5e.
+5. **Real estate** — add the properties Ciga Realty has on its books. See §5c.
+6. **Categories** — rename or add sectors; each one shows in the marketplace
    filter and in the main menu.
-6. **Chatbot** — the *Answer book* tab holds the questions it can answer.
+7. **Chatbot** — the *Answer book* tab holds the questions it can answer.
    *Questions it could not answer* shows what visitors asked that it missed:
    add answers for those, and it gets better every week.
-7. **Users** — add staff and give them the admin role.
+8. **Users** — add staff and give them the admin role.
 
 ---
 
@@ -333,6 +340,160 @@ the home page, set it to *Sold / let* to keep the page up with a Sold badge, or
 Photographs go through the same pipeline as product pictures: resized to
 1600px, a 500px thumbnail written alongside, EXIF stripped (see §5a).
 
+## 5d. Countries and counties
+
+Everyone who registers — buyer or seller — chooses a **country** and then the
+**county** inside it. Both are asked for on the registration form, on the
+seller application, on the shop profile, on the buyer's account page and at
+checkout, and every order keeps the delivery county on its own record.
+
+**The lists are the published standards, not a hand-typed guess.** Countries
+come from **ISO 3166-1** (249 of them, stored by their two-letter alpha-2 code)
+and their first-level subdivisions from **ISO 3166-2** (4,427 of them, stored
+by subdivision code). Liberia's 15 counties, Kenya's 47, Nigeria's 37 states
+and every US state and territory are all there, under the same codes any
+shipping company, bank or customs system would use.
+
+**Each country gets the word it actually uses.** The field is labelled
+*County* in Liberia, Kenya and Ireland, *State* in Nigeria, the US and India,
+*Province* in Canada and South Africa, *Region* in Ghana and Tanzania,
+*Governorate* in Egypt, *Prefecture* in Japan, *Emirate* in the UAE, and so on
+— 15 terms in all, falling back to the neutral *Region* for anywhere not
+listed. The label changes as soon as the country does.
+
+**How it is stored.** Four columns on `users`, `sellers` and `orders`:
+`country_code` + `country` and `region_code` + `region`. The codes are what the
+system matches on; the names are kept beside them so an address reads properly
+without a join, and so a record keeps the name it was written with even if a
+country later renames a county.
+
+**The two lists live in the database**, in the `countries` and `regions`
+tables, loaded from `includes/geo-data.php` by `ensure_geo()`. The installer
+loads them in step 2. If you are upgrading a site that was installed before
+this feature existed, open **Admin → Settings → Housekeeping** and press
+**Refresh the country and county lists**: it adds the two tables and the four
+columns if they are missing, fills in anything absent, and changes nothing that
+is already right, so it is safe to press twice.
+
+**The county field works without JavaScript.** The page arrives with the
+selected country's counties already in the second select. The script
+(`assets/js/site.js`) only steps in when somebody changes the country: it
+fetches the new list from `api/regions.php?country=XX`, relabels the field, and
+remembers each country it has already fetched. With the script blocked, the
+form still submits a valid country and county.
+
+**Nothing invalid gets through.** Every form resolves the submitted pair
+against the tables on the server and refuses a county that does not belong to
+the country given — so a Kenyan county cannot be saved against a Liberian
+shop, whatever the browser sent. Shop pages and property pages also publish
+the county as `addressRegion` in their structured data, and the seller
+directory search matches on county and country as well as town.
+
+## 5e. Seller subscriptions
+
+**Selling is a paid subscription; buying is free.** A shop can browse, be
+approved and set itself up without paying, but it cannot put a listing on the
+marketplace until a subscription is running, and its listings come off the
+marketplace the day one lapses. Nothing is ever deleted — a lapsed shop's
+products sit untouched and reappear the moment payment is confirmed.
+
+**Three billing periods, one price list.** Every package carries a monthly, a
+quarterly and a yearly price, so the discount for paying up front is yours to
+set rather than calculated. The public price list is at `/pricing.php`, which
+shows all three side by side and tells the visitor what they save by paying for
+longer.
+
+**What ships in the box.** Three packages — *Starter*, *Business* and
+*Enterprise* — with 10, 60 and unlimited listings. Edit them, re-price them or
+replace them entirely under **Admin → Packages**: name, tagline, the three
+prices, the listing allowance (0 means unlimited), the perks shown on the
+pricing page, an optional commission rate that overrides the site default for
+that package's sellers, and which one is badged *most chosen*.
+
+### How a seller signs up
+
+1. They apply from *Become a seller* and fill in the shop details.
+2. The application is approved — by you, or automatically if
+   *Auto-approve sellers* is on.
+3. **They land on `/subscription.php`, and this is the last step:** pick a
+   package, pick monthly, quarterly or yearly, say how they paid, and give the
+   reference. The running total updates as they choose.
+4. You confirm the money arrived under **Admin → Subscriptions**. The shop goes
+   live the same minute, and the seller is emailed the dates.
+
+Until step 4, every page of the seller dashboard sends them back to
+`/subscription.php`. That page is deliberately *outside* the dashboard and
+stays open to a lapsed seller — locking somebody out of the page they pay on
+would be a trap.
+
+### Payment is confirmed by hand
+
+As everywhere else in this project, **no card is charged and no gateway is
+involved.** The seller pays by bank transfer, mobile money or cash, exactly as
+buyers do, and an administrator marks it received. Under **Admin →
+Subscriptions** you get: a count of what is waiting to be verified, who is paid
+up, who falls due inside the next few days, who is off the marketplace, and the
+subscription income to date. Each pending request shows the package, the
+period, the amount, the method and the reference the seller typed, with
+**Verify**, **Reject** (with a reason, which the seller sees) and **Cancel**.
+
+**Renewals add on, they do not reset.** Verifying a payment for a shop that
+still has days left starts the new period the day after the old one ends, so
+nobody loses time by paying early.
+
+**You can also grant time without a payment** — any number of days, with a
+note — straight from the *Off the marketplace* table. Useful for a shop whose
+transfer is genuinely in flight, or for a goodwill extension.
+
+### What a seller sees as the date approaches
+
+The dashboard carries a countdown from **seven days out** (`subscription_warn_days`),
+and the subscription page shows a meter with the days remaining and a *Renew
+now* form. Once it lapses, the dashboard is replaced by the renewal page.
+Orders already placed are listed there too, so a lapsed seller can see what is
+outstanding — but they cannot work the dashboard until they renew, which is the
+point of the lock.
+
+### Over the listing allowance
+
+A shop at its cap cannot add a *new* listing — the form says so and names the
+package that would fit. It can still edit and re-photograph the listings it
+already has, so being over the cap after a downgrade never traps a seller with
+listings they cannot correct.
+
+### How it is stored
+
+* `packages` — the price list.
+* `subscriptions` — one row per payment request, with its status
+  (`awaiting_payment`, `active`, `expired`, `rejected`, `cancelled`), the dates
+  it covers, and a **snapshot** of the package name, amount, listing allowance
+  and commission rate, so history still reads correctly after a package is
+  re-priced or deleted.
+* Two columns on `sellers` — `package_id` and `subscription_ends_on`. That
+  second one is the one that matters for speed: "is this shop live?" is a single
+  indexed date comparison inside the catalogue query, not a sub-query per
+  product, so adding subscriptions did not slow the marketplace down.
+
+### Switching it on, and switching it off
+
+**Upgrading an existing site:** open **Admin → Settings → Seller
+subscriptions**, turn it on and save. Every shop already approved is given a
+complimentary period (`subscription_grace_days`, 30 by default) so the
+marketplace never empties out underneath you, and they are warned in the normal
+way as it runs down. Pressing **Check the seller subscriptions** under
+Housekeeping does the same work plus expiring anything past its date; it is
+safe to press twice.
+
+**If you would rather not charge at all,** turn *Seller subscriptions* off.
+Every shop trades on approval alone, the pricing page and the subscription
+pages stop being linked, and nothing else changes. The packages and the history
+stay where they are, so you can turn it back on later.
+
+Expiry is swept on demand rather than by cron — the admin subscriptions page
+expires anything out of date when it loads, and a lapsed shop is hidden by the
+date comparison whether or not the sweep has run, so a site with no cron job
+still behaves correctly.
+
 ## 6. The chatbot
 
 It is **rule-based by default** — no API key, no monthly cost. It scores the
@@ -438,7 +599,6 @@ you choose otherwise.
 With PHP installed you can run the site without a web server:
 
 ```bash
-cd public_html
 php -S localhost:8000
 ```
 

@@ -25,7 +25,7 @@ $services = all("SELECT * FROM pages WHERE kind='service' AND status='active' OR
 
 $stats = [
     'products' => (int) val("SELECT COUNT(*) FROM products WHERE status='approved'", [], 0),
-    'sellers'  => (int) val("SELECT COUNT(*) FROM sellers  WHERE status='approved'", [], 0),
+    'sellers'  => (int) val('SELECT COUNT(*) FROM sellers s WHERE ' . seller_live_sql('s'), [], 0),
     'cats'     => count($cats),
     'orders'   => (int) val("SELECT COUNT(*) FROM orders WHERE status<>'cancelled'", [], 0),
     'properties' => (int) val("SELECT COUNT(*) FROM properties WHERE status<>'disabled'", [], 0),

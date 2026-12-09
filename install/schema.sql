@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `address`    VARCHAR(255) DEFAULT NULL,
   `city`       VARCHAR(100) DEFAULT NULL,
   `country`    VARCHAR(100) DEFAULT 'Liberia',
+  `country_code` CHAR(2)    DEFAULT NULL,
+  `region`     VARCHAR(160) DEFAULT NULL,
+  `region_code` VARCHAR(12) DEFAULT NULL,
   `reset_token`   VARCHAR(100) DEFAULT NULL,
   `reset_expires` DATETIME     DEFAULT NULL,
   `last_login` DATETIME     DEFAULT NULL,
@@ -60,11 +63,16 @@ CREATE TABLE IF NOT EXISTS `sellers` (
   `address`         VARCHAR(255) DEFAULT NULL,
   `city`            VARCHAR(100) DEFAULT NULL,
   `country`         VARCHAR(100) DEFAULT 'Liberia',
+  `country_code`    CHAR(2)      DEFAULT NULL,
+  `region`          VARCHAR(160) DEFAULT NULL,
+  `region_code`     VARCHAR(12)  DEFAULT NULL,
   `business_reg`    VARCHAR(100) DEFAULT NULL,
   `sector`          VARCHAR(100) DEFAULT NULL,
   `payout_method`   VARCHAR(60)  DEFAULT NULL,
   `payout_details`  VARCHAR(255) DEFAULT NULL,
   `commission_rate` DECIMAL(5,2) NOT NULL DEFAULT 8.00,
+  `package_id`      INT UNSIGNED DEFAULT NULL,
+  `subscription_ends_on` DATE    DEFAULT NULL,
   `status`          ENUM('pending','approved','suspended') NOT NULL DEFAULT 'pending',
   `reject_reason`   VARCHAR(255) DEFAULT NULL,
   `approved_at`     DATETIME     DEFAULT NULL,
@@ -73,6 +81,7 @@ CREATE TABLE IF NOT EXISTS `sellers` (
   UNIQUE KEY `slug` (`slug`),
   UNIQUE KEY `user_id` (`user_id`),
   KEY `status` (`status`),
+  KEY `subscription_ends_on` (`subscription_ends_on`),
   CONSTRAINT `fk_seller_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -169,6 +178,9 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `address`        VARCHAR(255) DEFAULT NULL,
   `city`           VARCHAR(100) DEFAULT NULL,
   `country`        VARCHAR(100) DEFAULT NULL,
+  `country_code`   CHAR(2)      DEFAULT NULL,
+  `region`         VARCHAR(160) DEFAULT NULL,
+  `region_code`    VARCHAR(12)  DEFAULT NULL,
   `notes`          TEXT,
   `subtotal`       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   `shipping`       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -240,6 +252,62 @@ CREATE TABLE IF NOT EXISTS `payouts` (
   PRIMARY KEY (`id`),
   KEY `seller_id` (`seller_id`),
   CONSTRAINT `fk_payout_seller` FOREIGN KEY (`seller_id`) REFERENCES `sellers` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------- packages
+-- What a seller can subscribe to. Written by the administrator.
+CREATE TABLE IF NOT EXISTS `packages` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name`            VARCHAR(80)  NOT NULL,
+  `slug`            VARCHAR(100) NOT NULL,
+  `tagline`         VARCHAR(160) DEFAULT NULL,
+  `price_monthly`   DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `price_quarterly` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `price_yearly`    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `product_limit`   INT UNSIGNED  NOT NULL DEFAULT 0,
+  `commission_rate` DECIMAL(5,2)  DEFAULT NULL,
+  `perks`           TEXT,
+  `is_popular`      TINYINT(1)   NOT NULL DEFAULT 0,
+  `sort`            INT          NOT NULL DEFAULT 0,
+  `status`          ENUM('active','hidden') NOT NULL DEFAULT 'active',
+  `created_at`      DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`),
+  KEY `status_sort` (`status`,`sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------- subscriptions
+-- One row per period a shop has bought. Payment is confirmed by hand, so a
+-- row sits at 'awaiting_payment' until an administrator verifies it; that is
+-- what sets starts_on and ends_on.
+CREATE TABLE IF NOT EXISTS `subscriptions` (
+  `id`                INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `seller_id`         INT UNSIGNED NOT NULL,
+  `package_id`        INT UNSIGNED DEFAULT NULL,
+  `package_name`      VARCHAR(80)  NOT NULL,
+  `period`            ENUM('monthly','quarterly','yearly') NOT NULL DEFAULT 'monthly',
+  `amount`            DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `product_limit`     INT UNSIGNED  NOT NULL DEFAULT 0,
+  `commission_rate`   DECIMAL(5,2)  DEFAULT NULL,
+  `status`            ENUM('awaiting_payment','active','expired','rejected','cancelled')
+                        NOT NULL DEFAULT 'awaiting_payment',
+  `payment_method`    VARCHAR(60)  DEFAULT NULL,
+  `payment_reference` VARCHAR(120) DEFAULT NULL,
+  `payment_note`      VARCHAR(255) DEFAULT NULL,
+  `reject_reason`     VARCHAR(255) DEFAULT NULL,
+  `starts_on`         DATE         DEFAULT NULL,
+  `ends_on`           DATE         DEFAULT NULL,
+  `verified_by`       INT UNSIGNED DEFAULT NULL,
+  `verified_at`       DATETIME     DEFAULT NULL,
+  `created_at`        DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `seller_status` (`seller_id`,`status`),
+  KEY `ends_on` (`ends_on`),
+  KEY `status` (`status`),
+  CONSTRAINT `fk_sub_seller` FOREIGN KEY (`seller_id`)
+    REFERENCES `sellers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_sub_package` FOREIGN KEY (`package_id`)
+    REFERENCES `packages` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------- inquiries
@@ -374,6 +442,28 @@ CREATE TABLE IF NOT EXISTS `property_images` (
   KEY `property_id` (`property_id`),
   KEY `property_sort` (`property_id`,`sort`),
   CONSTRAINT `fk_image_property` FOREIGN KEY (`property_id`) REFERENCES `properties` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------- countries and regions
+-- Reference data from ISO 3166-1 and ISO 3166-2, loaded by ensure_geo().
+CREATE TABLE IF NOT EXISTS `countries` (
+  `code`         CHAR(2) NOT NULL,
+  `name`         VARCHAR(120) NOT NULL,
+  `region_label` VARCHAR(40)  NOT NULL DEFAULT 'Region',
+  PRIMARY KEY (`code`),
+  KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `regions` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `country_code` CHAR(2) NOT NULL,
+  `code`         VARCHAR(12)  NOT NULL,
+  `name`         VARCHAR(160) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `country_region` (`country_code`,`code`),
+  KEY `country_name` (`country_code`,`name`),
+  CONSTRAINT `fk_region_country` FOREIGN KEY (`country_code`)
+    REFERENCES `countries` (`code`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------- activity log

@@ -150,8 +150,7 @@ if ($viewId) {
                 <tr><th>Phone</th><td><?= e($u['phone'] ?: '—') ?></td></tr>
                 <tr><th>Role</th><td><span class="badge badge-info"><?= e(ucfirst($u['role'])) ?></span></td></tr>
                 <tr><th>Address</th>
-                    <td><?= e(trim(($u['address'] ?: '') . ', ' . ($u['city'] ?: '') . ', '
-                               . ($u['country'] ?: ''), ', ') ?: '—') ?></td></tr>
+                    <td><?= e(trim(($u['address'] ?: '') . ', ' . place_line($u), ', ') ?: '—') ?></td></tr>
                 <tr><th>Registered</th><td><?= e(datetime_nice($u['created_at'])) ?></td></tr>
                 <tr><th>Last signed in</th>
                     <td><?= e($u['last_login'] ? datetime_nice($u['last_login']) : 'Never') ?></td></tr>
@@ -166,7 +165,7 @@ if ($viewId) {
               <p class="small muted">
                 <strong style="color:var(--ink)"><?= e($shop['shop_name']) ?></strong> —
                 <?= status_badge($shop['status']) ?><br>
-                <?= e(trim(($shop['city'] ?: '') . ', ' . ($shop['country'] ?: ''), ', ')) ?>
+                <?= e(place_line($shop)) ?>
               </p>
               <a class="btn btn-sm btn-outline"
                  href="<?= e(url('admin/sellers.php?id=' . (int) $shop['id'])) ?>">

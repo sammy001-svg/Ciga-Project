@@ -11,7 +11,12 @@ if (!$s) {
     redirect('become-seller.php');
 }
 if ($s['status'] === 'approved') {
-    redirect('seller/index.php');
+    redirect(subscription_ok($s) ? 'seller/index.php' : 'subscription.php');
+}
+// A shop waiting on its first subscription payment belongs on that page, not
+// here: here it would be told to wait for a review that is not what is due.
+if ($s['status'] === 'pending' && subs_enabled() && active_packages()) {
+    redirect('subscription.php');
 }
 
 $pageTitle = 'Your shop — ' . SITE_SHORT;

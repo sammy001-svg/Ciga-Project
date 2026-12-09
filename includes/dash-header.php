@@ -7,6 +7,9 @@
  *   $dashSub      optional small line under the heading
  *   $dashArea     'seller' or 'admin'
  *   $dashNav      [ 'Group name' => [ [label, file, icon, badge|null], ... ], ... ]
+ *                 A file is read inside the area's own folder; one written
+ *                 with a leading slash is read from the site root, for a page
+ *                 that lives outside the dashboard.
  *   $dashActions  optional HTML for the top-right corner
  */
 
@@ -49,8 +52,9 @@ $prefix   = $dashArea . '/';
       <?php foreach (($dashNav ?? []) as $group => $links): ?>
         <?php if (!is_numeric($group)): ?><h6><?= e($group) ?></h6><?php endif; ?>
         <?php foreach ($links as [$label, $file, $icon, $badge]): ?>
-          <a href="<?= e(url($prefix . $file)) ?>"
-             class="<?= $current === $file ? 'active' : '' ?>">
+          <?php $href = $file[0] === '/' ? ltrim($file, '/') : $prefix . $file; ?>
+          <a href="<?= e(url($href)) ?>"
+             class="<?= $current === basename($file) ? 'active' : '' ?>">
             <i class="fa <?= e($icon) ?>"></i>
             <span><?= e($label) ?></span>
             <?php if ($badge): ?>

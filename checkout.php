@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/includes/cart.php';
+require_once __DIR__ . '/includes/partials.php';
 
 $items  = cart_items();
 $live   = array_values(array_filter($items, fn($i) => $i['status'] === 'approved'));
@@ -49,7 +50,8 @@ $values = [
     'phone'   => $me['phone']   ?? '',
     'address' => $me['address'] ?? '',
     'city'    => $me['city']    ?? '',
-    'country' => $me['country'] ?? 'Liberia',
+    'country_code' => ($me['country_code'] ?? '') ?: DEFAULT_COUNTRY,
+    'region_code'  => $me['region_code'] ?? '',
     'notes'   => '',
     'payment_method' => array_key_first($methods),
 ];
@@ -69,10 +71,17 @@ if (is_post()) {
     if (mb_strlen(preg_replace('/\D/', '', $values['phone'])) < 7)       $errors['phone']   = 'Please give a phone number the seller can reach you on.';
     if (mb_strlen($values['address']) < 5)                               $errors['address'] = 'Please give the delivery address.';
     if (mb_strlen($values['city']) < 2)                                  $errors['city']    = 'Please give the town or city.';
+
+    [$cc, $cName, $rc, $rName] = resolve_place($values['country_code'], $values['region_code']);
+    if (!$cc)      $errors['country_code'] = 'Please choose the delivery country.';
+    elseif (!$rc)  $errors['region_code']  = 'Please choose the delivery ' . strtolower(region_label($cc)) . '.';
+
     if (!isset($methods[$values['payment_method']]))                     $errors['payment_method'] = 'Please choose how you would like to pay.';
 
     if (!$errors) {
-        [$orderId, $err] = place_order($values);
+        [$orderId, $err] = place_order($values + [
+            'country' => $cName, 'region' => $rName, 'region_code' => $rc, 'country_code' => $cc,
+        ]);
 
         if ($err) {
             flash($err, 'error');
@@ -80,10 +89,13 @@ if (is_post()) {
             // Remember the buyer's details for next time.
             if ($me) {
                 update('users', [
-                    'phone'   => $values['phone'],
-                    'address' => $values['address'],
-                    'city'    => $values['city'],
-                    'country' => $values['country'],
+                    'phone'        => $values['phone'],
+                    'address'      => $values['address'],
+                    'city'         => $values['city'],
+                    'country_code' => $cc,
+                    'country'      => $cName,
+                    'region_code'  => $rc,
+                    'region'       => $rName,
                 ], 'id=?', [$me['id']]);
             }
             $_SESSION['last_order'] = $orderId;
@@ -178,20 +190,16 @@ require __DIR__ . '/includes/header.php';
               <?php endif; ?>
             </div>
 
-            <div class="field-row">
-              <div class="field">
-                <label for="city">Town / city <span class="req">*</span></label>
-                <input id="city" name="city" required
-                       class="<?= isset($errors['city']) ? 'input-error' : '' ?>"
-                       value="<?= e($values['city']) ?>">
-                <?php if (isset($errors['city'])): ?>
-                  <div class="error-text"><?= e($errors['city']) ?></div>
-                <?php endif; ?>
-              </div>
-              <div class="field">
-                <label for="country">Country</label>
-                <input id="country" name="country" value="<?= e($values['country']) ?>">
-              </div>
+            <?php place_fields($values, $errors); ?>
+
+            <div class="field">
+              <label for="city">Town / city <span class="req">*</span></label>
+              <input id="city" name="city" required
+                     class="<?= isset($errors['city']) ? 'input-error' : '' ?>"
+                     value="<?= e($values['city']) ?>">
+              <?php if (isset($errors['city'])): ?>
+                <div class="error-text"><?= e($errors['city']) ?></div>
+              <?php endif; ?>
             </div>
 
             <div class="field">

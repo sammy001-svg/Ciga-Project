@@ -18,6 +18,13 @@ if ($id) {
     $editing = true;
 }
 
+// A new listing has to fit inside the package. Editing one you already have
+// never does, so an over-cap shop can still correct its own listings.
+if (!$editing && !can_post_product($seller, $capWhy)) {
+    flash($capWhy, 'warn');
+    redirect(subscription_ok($seller) ? 'pricing.php' : 'subscription.php');
+}
+
 $cats = all("SELECT id,name FROM categories WHERE status='active' ORDER BY sort,name");
 
 $v = [

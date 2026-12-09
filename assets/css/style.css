@@ -116,6 +116,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 .text-center { text-align: center; }
 .mt-0 { margin-top: 0 } .mb-0 { margin-bottom: 0 }
 .mt-1 { margin-top: .5rem } .mt-2 { margin-top: 1rem } .mt-3 { margin-top: 1.75rem }
+.mt-4 { margin-top: 2.75rem }
 .mb-1 { margin-bottom: .5rem } .mb-2 { margin-bottom: 1rem } .mb-3 { margin-bottom: 1.75rem }
 
 /* Section heading block */
@@ -1437,6 +1438,111 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
 .prop-call a:hover { color: var(--green); }
 .prop-call i { color: var(--green); margin-right: 6px; }
 
+
+/* ------------------------------------------------- seller packages (pricing)
+   The period switch is a set of links; the cards are a plain grid, so the
+   whole page works with no JavaScript. */
+
+.period-switch {
+  display: flex; max-width: max-content; gap: 6px; background: var(--bg-soft); padding: 5px;
+  border-radius: 50px; margin: 0 auto 2.4rem; justify-content: center;
+}
+.period-switch a {
+  display: flex; align-items: center; gap: 8px; padding: .62em 1.5em; border-radius: 50px;
+  font-family: var(--head); font-size: .86rem; font-weight: 600; color: var(--body);
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+.period-switch a:hover { color: var(--green); }
+.period-switch a.active {
+  background: #fff; color: var(--green); box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.period-save {
+  background: var(--grad-gold); color: #fff; font-size: .68rem; font-weight: 700;
+  letter-spacing: .02em; padding: .18em .6em; border-radius: 50px; white-space: nowrap;
+}
+
+.plan-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+  gap: 26px; align-items: start;
+}
+.plan {
+  position: relative; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 32px 28px; box-shadow: var(--shadow);
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.plan:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+.plan-featured { border-color: var(--green); box-shadow: 0 16px 42px rgba(9,162,35,.16); }
+.plan-featured::before {
+  content: ''; position: absolute; inset: -1px -1px auto; height: 4px;
+  background: var(--grad-green); border-radius: var(--radius) var(--radius) 0 0;
+}
+.plan-flag {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  background: var(--grad-green); color: #fff; font-family: var(--head);
+  font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: .36em 1.1em; border-radius: 50px; box-shadow: 0 6px 16px rgba(9,162,35,.3);
+  white-space: nowrap;
+}
+.plan-name { font-size: 1.18rem; margin: 0 0 .25rem; }
+.plan-tagline { font-size: .86rem; color: var(--muted); margin: 0 0 1.3rem; min-height: 2.4em; }
+
+.plan-price { padding-bottom: 1.3rem; margin-bottom: 1.3rem; border-bottom: 1px solid var(--line); }
+.plan-amount {
+  display: block; font-family: var(--head); font-size: 2.3rem; font-weight: 700;
+  line-height: 1.1; color: var(--ink);
+}
+.plan-per { display: block; font-size: .84rem; color: var(--muted); margin-top: .15rem; }
+.plan-equiv { display: block; font-size: .8rem; color: var(--olive); margin-top: .45rem; }
+.plan-equiv strong { color: var(--green); }
+
+.plan-perks { list-style: none; margin: 0 0 1.6rem; padding: 0; flex: 1 1 auto; }
+.plan-perks li {
+  display: flex; gap: 10px; align-items: flex-start; font-size: .88rem;
+  color: var(--body); padding: .4rem 0;
+}
+.plan-perks i { color: var(--green); font-size: .8rem; margin-top: .28em; flex: 0 0 auto; }
+.plan-perks strong { color: var(--ink); }
+
+/* ------------------------------------------------------------- accordion
+   Used by the pricing questions. Open by default, closed by the script. */
+
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-q {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  width: 100%; background: none; border: 0; cursor: pointer; text-align: left;
+  font-family: var(--head); font-size: .96rem; font-weight: 600; color: var(--ink);
+  padding: 1.05rem 0;
+}
+.faq-q:hover { color: var(--green); }
+.faq-q i { color: var(--green); transition: transform .2s; flex: 0 0 auto; }
+.faq-q[aria-expanded="true"] i { transform: rotate(180deg); }
+.faq-a { padding: 0 0 1.1rem; }
+.faq-a p { font-size: .9rem; color: var(--body); margin: 0; }
+
+/* ------------------------------------------------- subscription state panels */
+
+.sub-state {
+  display: flex; gap: 16px; align-items: flex-start; padding: 22px 24px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: #fff;
+  margin-bottom: 1.6rem;
+}
+.sub-state i { font-size: 1.5rem; flex: 0 0 auto; margin-top: .1rem; }
+.sub-state h4 { font-size: 1.02rem; margin: 0 0 .3rem; }
+.sub-state p { font-size: .88rem; color: var(--body); margin: 0; }
+.sub-state-ok      { border-color: #c4e6c7; background: #f3faf3; }
+.sub-state-ok i    { color: var(--green); }
+.sub-state-due     { border-color: #f3dfb4; background: #fffaf0; }
+.sub-state-due i   { color: var(--gold); }
+.sub-state-bad     { border-color: #f6c8c4; background: #fdf4f3; }
+.sub-state-bad i   { color: #c62828; }
+.sub-state-info    { border-color: #c5ddf5; background: #f4f9fe; }
+.sub-state-info i  { color: #10497d; }
+
+.sub-meter { height: 7px; border-radius: 50px; background: var(--line); overflow: hidden; margin-top: .7rem; }
+.sub-meter span { display: block; height: 100%; border-radius: 50px; background: var(--grad-green); }
+.sub-meter-low span { background: var(--grad-gold); }
+
 @media (max-width: 1100px) {
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 34px; }
   .product-detail { grid-template-columns: 1fr; gap: 34px; }
@@ -1502,6 +1608,13 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
   body { font-size: 15px; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .field-row, .field-row-3 { grid-template-columns: 1fr; }
+  .period-switch { width: 100%; max-width: none; }
+  .period-switch a { flex: 1 1 0; justify-content: center; padding: .62em .7em; font-size: .8rem; }
+  .period-save { display: none; }
+  .plan { padding: 26px 22px; }
+  .plan-amount { font-size: 2rem; }
+  .plan-tagline { min-height: 0; }
+  .sub-state { padding: 18px; }
   .topbar { display: none; }
   .site-header .wrap { padding: 0 14px; }
   .header-inner { min-height: 64px; gap: 10px; }

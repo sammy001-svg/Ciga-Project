@@ -1,13 +1,16 @@
 <?php
 /**
  * Seed data for a fresh install: site settings, marketplace categories,
- * the service division pages, and the chatbot's answer book.
+ * the service division pages, the chatbot's answer book, and the ISO lists
+ * of countries and their counties.
  *
  * Called by install/index.php. Safe to run more than once — every insert
  * is an "insert if the slug/key is not already there".
  */
 
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/geo.php';
+require_once __DIR__ . '/../includes/subscriptions.php';
 
 function seed_all(): array
 {
@@ -16,6 +19,14 @@ function seed_all(): array
     $log[] = seed_categories();
     $log[] = seed_pages();
     $log[] = seed_faq();
+    foreach (ensure_geo() as $line) {        // the ISO country and county lists
+        $log[] = $line;
+    }
+    ensure_subscription_tables();            // before the packages can be seeded
+    $log[] = seed_packages();
+    foreach (ensure_subscriptions() as $line) {
+        $log[] = $line;
+    }
     return $log;
 }
 
@@ -53,6 +64,15 @@ function seed_settings(): string
         'mobile_money_details'=> "Mobile money (Orange / Lonestar MTN)\nName: Creative Investment Group Africa LLC\nNumber: —",
         'auto_approve_products' => AUTO_APPROVE_PRODUCTS ? '1' : '0',
         'auto_approve_sellers'  => AUTO_APPROVE_SELLERS ? '1' : '0',
+        // Seller subscriptions. Switch the first one off to run the
+        // marketplace without charging sellers at all.
+        'subscriptions_enabled'   => '1',
+        'subscription_grace_days' => '30',
+        'subscription_warn_days'  => '7',
+        'subscription_intro'      => 'Choose the package that fits the size of your shop. '
+                                   . 'Pay monthly, quarterly or yearly — the longer the period, '
+                                   . 'the less you pay per month. Every package is free to '
+                                   . 'upgrade at any time.',
         'chatbot_enabled'     => '1',
         'chatbot_name'        => 'CIGA Assistant',
         'chatbot_greeting'    => 'Hello! I am the CIGA Africa assistant. Ask me about the marketplace, '
@@ -282,16 +302,25 @@ function seed_faq(): string
         ['How do I sell on the marketplace?',
          'sell|seller|become a seller|vendor|register shop|list product|post product|sell my product',
          'To sell with us, create an account and then open <strong>Become a Seller</strong>. '
-         . 'Give us your shop name, sector and contact details. Our team reviews each application — '
-         . 'usually within one working day — and once your shop is approved you can post products '
-         . 'from your seller dashboard. Listing is free; we take a small commission only when you '
-         . 'make a sale.', 1, 1],
+         . 'Give us your shop name, sector and contact details, then choose a subscription '
+         . 'package — monthly, quarterly or yearly. Once we have confirmed your payment your '
+         . 'shop goes live and you can post products from your seller dashboard.', 1, 1],
 
-        ['Is it free to list a product?',
-         'free|cost|fee|commission|charge|how much to sell|pricing for sellers',
-         'Creating a shop and listing products is free. We take a commission on completed sales '
-         . 'only, which is shown on your seller dashboard against each order. There are no monthly '
-         . 'charges.', 1, 2],
+        ['What does it cost to sell?',
+         'free|cost|fee|commission|charge|how much to sell|pricing for sellers|subscription|package'
+         . '|plan|monthly|yearly|quarterly',
+         'Buying is always free. To sell, you take a subscription package — see '
+         . '<strong>Seller packages</strong> for what each one costs per month, per quarter and '
+         . 'per year, and how many listings it covers. The longer the period, the less you pay '
+         . 'per month. We also take a small commission on completed sales, shown against each '
+         . 'order on your dashboard; some packages reduce that rate.', 1, 2],
+
+        ['What happens if my subscription runs out?',
+         'expire|expired|renew|renewal|lapsed|run out|subscription ended|locked out|reactivate',
+         'Your listings come off the marketplace and your seller area is on hold until you '
+         . 'renew — but nothing is deleted. Your products, orders and reviews are all waiting, '
+         . 'and renewing puts them straight back. If you renew before the period ends, the new '
+         . 'one starts the day after, so you never lose days you have paid for.', 1, 3],
 
         ['How do I buy something?',
          'buy|order|purchase|how to order|checkout|add to cart|place order',
@@ -395,4 +424,76 @@ function seed_faq(): string
         }
     }
     return "Chatbot answers: $n added";
+}
+
+/* ---------------------------------------------------------------- packages */
+
+/**
+ * Three starter subscription packages. Prices are a sensible opening position
+ * for the Liberian market and are meant to be edited under Admin > Packages.
+ */
+function seed_packages(): string
+{
+    $packages = [
+        [
+            'Starter', 'For a new shop finding its first buyers',
+            15.00, 40.00, 150.00, 10, null, 0,
+            "Up to 10 live listings\n"
+            . "Your own storefront page\n"
+            . "Orders, stock and payouts dashboard\n"
+            . "Listed in the sellers directory\n"
+            . "Email support",
+        ],
+        [
+            'Business', 'For an established business selling regularly',
+            40.00, 108.00, 384.00, 60, null, 1,
+            "Up to 60 live listings\n"
+            . "Verified seller badge\n"
+            . "Priority placement in search results\n"
+            . "Shop banner and logo\n"
+            . "Sales and stock reports\n"
+            . "Email and phone support",
+        ],
+        [
+            'Enterprise', 'For wholesalers and distributors with a full catalogue',
+            90.00, 243.00, 864.00, 0, 6.00, 0,
+            "Unlimited listings\n"
+            . "Reduced commission on every sale\n"
+            . "Featured on the marketplace home page\n"
+            . "Verified seller badge\n"
+            . "Logistics support from our own fleet\n"
+            . "A named account manager",
+        ],
+    ];
+
+    $n     = 0;
+    $taken = (int) val('SELECT COUNT(*) FROM packages WHERE is_popular=1', [], 0) > 0;
+
+    foreach ($packages as $i => [$name, $tagline, $m, $q, $y, $limit, $rate, $popular, $perks]) {
+        $slug = slugify($name);
+        if (one('SELECT id FROM packages WHERE slug=?', [$slug])) {
+            continue;
+        }
+        insert('packages', [
+            'name'            => $name,
+            'slug'            => $slug,
+            'tagline'         => $tagline,
+            'price_monthly'   => $m,
+            'price_quarterly' => $q,
+            'price_yearly'    => $y,
+            'product_limit'   => $limit,
+            'commission_rate' => $rate,
+            'perks'           => $perks,
+            'is_popular'      => ($popular && !$taken) ? 1 : 0,
+            'sort'            => $i,
+            'status'          => 'active',
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+        if ($popular && !$taken) {
+            $taken = true;
+        }
+        $n++;
+    }
+
+    return $n ? "Subscription packages added ($n)." : 'Subscription packages already present.';
 }

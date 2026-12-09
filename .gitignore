@@ -1,7 +1,3 @@
-# Local test snapshots of rendered pages (not part of the site)
-public_html/p80.html
-public_html/p8000.html
-
 # Logs, OS and editor files
 *.log
 error_log

@@ -14,6 +14,8 @@ $newOrders       = (int) val("SELECT COUNT(*) FROM orders    WHERE status='pendi
 $pendingReviews  = (int) val("SELECT COUNT(*) FROM reviews   WHERE status='pending'", [], 0);
 $newInquiries    = (int) val("SELECT COUNT(*) FROM inquiries WHERE status='new'",     [], 0);
 $duePayouts      = (int) val("SELECT COUNT(*) FROM payouts   WHERE status='pending'", [], 0);
+$dueSubs         = (int) val("SELECT COUNT(*) FROM subscriptions
+                               WHERE status='awaiting_payment'", [], 0);
 
 $dashArea = 'admin';
 $dashNav  = [
@@ -31,6 +33,10 @@ $dashNav  = [
         ['Sellers',    'sellers.php', 'fa-shopping-bag', $pendingSellers ?: null],
         ['Users',      'users.php',   'fa-users',        null],
         ['Payouts',    'payouts.php', 'fa-money',        $duePayouts ?: null],
+    ],
+    'Subscriptions' => [
+        ['Packages',      'packages.php',      'fa-tags',        null],
+        ['Subscriptions', 'subscriptions.php', 'fa-id-card-o',   $dueSubs ?: null],
     ],
     'Communication' => [
         ['Enquiries',  'inquiries.php', 'fa-envelope-o', $newInquiries ?: null],

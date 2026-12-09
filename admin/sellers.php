@@ -188,7 +188,7 @@ if ($viewId) {
                 <tr><th>Email</th><td><a href="mailto:<?= e($s['user_email']) ?>"><?= e($s['user_email']) ?></a></td></tr>
                 <tr><th>Phone</th><td><?= e($s['phone'] ?: $s['user_phone'] ?: '—') ?></td></tr>
                 <tr><th>WhatsApp</th><td><?= e($s['whatsapp'] ?: '—') ?></td></tr>
-                <tr><th>Address</th><td><?= e(trim(($s['address'] ?: '') . ', ' . ($s['city'] ?: '')
+                <tr><th>Address</th><td><?= e(trim(($s['address'] ?: '') . ', ' . place_line($s)
                                            . ', ' . ($s['country'] ?: ''), ', ') ?: '—') ?></td></tr>
                 <tr><th>Sector</th><td><?= e($s['sector'] ?: '—') ?></td></tr>
                 <tr><th>Business registration</th><td><?= e($s['business_reg'] ?: 'Not supplied') ?></td></tr>
@@ -481,7 +481,7 @@ require __DIR__ . '/../includes/dash-header.php';
               </td>
               <td><?= e($s['user_name']) ?>
                 <div class="small muted"><?= e(excerpt($s['user_email'], 26)) ?></div></td>
-              <td><span class="small"><?= e(trim(($s['city'] ?: '') . ', ' . ($s['country'] ?: ''), ', ') ?: '—') ?></span></td>
+              <td><span class="small"><?= e(place_line($s) ?: '—') ?></span></td>
               <td class="num"><?= (int) $s['products'] ?></td>
               <td class="num"><strong><?= e(money($s['gross'])) ?></strong></td>
               <td class="num"><?= e(number_format((float) $s['commission_rate'], 1)) ?>%</td>

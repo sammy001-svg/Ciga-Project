@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/subscriptions.php';   // seller_live_sql()
 
 header('Content-Type: application/xml; charset=utf-8');
 header('X-Robots-Tag: noindex');          // index what it points at, not the file
@@ -61,8 +62,8 @@ foreach (all("SELECT slug, updated_at FROM properties
 
 /* ------------------------------------------------------------------- shops */
 
-foreach (all("SELECT slug, created_at FROM sellers WHERE status='approved'
-               ORDER BY shop_name") as $s) {
+foreach (all('SELECT s.slug, s.created_at FROM sellers s WHERE ' . seller_live_sql('s')
+             . ' ORDER BY s.shop_name') as $s) {
     sm(url('shop.php?slug=' . urlencode($s['slug'])), $s['created_at'], 'weekly', '0.7');
 }
 
@@ -71,7 +72,7 @@ foreach (all("SELECT slug, created_at FROM sellers WHERE status='approved'
 foreach (all("SELECT p.slug, p.updated_at, p.created_at
                 FROM products p
                 LEFT JOIN sellers s ON s.id = p.seller_id
-               WHERE p.status='approved' AND (s.status='approved' OR s.id IS NULL)
+               WHERE p.status='approved' AND (" . seller_live_sql('s') . " OR s.id IS NULL)
                ORDER BY p.id DESC
                LIMIT 5000") as $p) {
     sm(

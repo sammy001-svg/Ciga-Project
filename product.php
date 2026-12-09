@@ -9,7 +9,11 @@ require_once __DIR__ . '/includes/cart.php';
 $slug    = input('slug') ?: input('id');
 $product = $slug !== '' ? get_product($slug) : null;
 
-if (!$product || !in_array($product['status'], ['approved'], true)) {
+$shopLive = !$product || $product['shop_id'] === null
+    || (($product['shop_status'] ?? '') === 'approved'
+        && subscription_ok(['subscription_ends_on' => $product['shop_ends_on'] ?? null]));
+
+if (!$product || !in_array($product['status'], ['approved'], true) || !$shopLive) {
     http_response_code(404);
     $pageTitle = 'Product not found — ' . SITE_SHORT;
     $barTitle  = 'Product not found';

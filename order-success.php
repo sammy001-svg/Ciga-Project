@@ -149,7 +149,7 @@ require __DIR__ . '/includes/header.php';
           <p class="small" style="margin:0">
             <strong><?= e($order['buyer_name']) ?></strong><br>
             <?= e($order['address']) ?><br>
-            <?= e(trim($order['city'] . ', ' . $order['country'], ', ')) ?><br>
+            <?= e(place_line($order)) ?><br>
             <?= e($order['buyer_phone']) ?>
           </p>
 

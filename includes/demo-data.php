@@ -9,6 +9,7 @@
  */
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/subscriptions.php';
 
 /** Marks every row this file creates, so it can all be found and removed. */
 const DEMO_TAG = 'SAMPLE';
@@ -450,6 +451,23 @@ function seed_demo(): array
         ]);
     }
     $log[] = count($shopIds) . ' sample shop(s) ready.';
+
+    /* A sample shop needs a subscription like any other, or its listings would
+       be hidden the moment subscriptions are switched on. */
+    if (subs_enabled()) {
+        $covered = 0;
+        foreach ($shopIds as $sid) {
+            $shopRow = one('SELECT subscription_ends_on FROM sellers WHERE id=?', [$sid]);
+            if (!$shopRow || ($shopRow['subscription_ends_on'] ?? null) >= date('Y-m-d')) {
+                continue;
+            }
+            grant_subscription((int) $sid, 365, 'Sample data');
+            $covered++;
+        }
+        if ($covered) {
+            $log[] = $covered . ' sample shop(s) given a year of sample subscription.';
+        }
+    }
 
     /* Categories, by slug. */
     $cats = [];

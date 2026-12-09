@@ -70,6 +70,9 @@ $footServices = $navServices ?? all("SELECT slug,title FROM pages WHERE kind='se
             <li><a href="<?= e(url('marketplace.php')) ?>"><i class="fa fa-angle-right"></i> All products</a></li>
             <li><a href="<?= e(url('sellers.php')) ?>"><i class="fa fa-angle-right"></i> Our sellers</a></li>
             <li><a href="<?= e(url('become-seller.php')) ?>"><i class="fa fa-angle-right"></i> Sell with us</a></li>
+            <?php if (subs_enabled()): ?>
+              <li><a href="<?= e(url('pricing.php')) ?>"><i class="fa fa-angle-right"></i> Seller packages</a></li>
+            <?php endif; ?>
             <li><a href="<?= e(url('cart.php')) ?>"><i class="fa fa-angle-right"></i> Your cart</a></li>
             <li><a href="<?= e(url('my-orders.php')) ?>"><i class="fa fa-angle-right"></i> Track an order</a></li>
             <li><a href="<?= e(url('contact.php')) ?>"><i class="fa fa-angle-right"></i> Help &amp; support</a></li>

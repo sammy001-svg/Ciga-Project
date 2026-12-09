@@ -101,6 +101,14 @@ $counts['all'] = array_sum($counts);
 $dashTitle = 'My products';
 $dashSub   = $total . ' ' . ($total === 1 ? 'listing' : 'listings');
 
+// Say how much of the package allowance is used, so nobody is surprised by
+// the posting form turning them away.
+$listingCap = seller_product_limit($seller);
+if ($listingCap > 0) {
+    $dashSub .= ' · ' . seller_product_count($sellerId) . ' of ' . $listingCap
+              . ' allowed by your package';
+}
+
 require __DIR__ . '/../includes/dash-header.php';
 ?>
 

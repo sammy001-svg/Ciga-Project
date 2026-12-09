@@ -30,6 +30,25 @@ function db(): PDO
         die('The site is temporarily unavailable. Please try again shortly.');
     }
 
+    /**
+     * Put the database on the same clock as PHP.
+     *
+     * Rows are written with PHP's date() but compared against MySQL's NOW()
+     * and CURDATE() all over the site. If the server's own time zone differs
+     * from the one in config.php - and on a shared host it usually does -
+     * those two disagree, and near midnight they disagree by a whole day:
+     * a subscription can read as expired in SQL and current in PHP at the
+     * same moment, or this month's takings can be counted into last month.
+     *
+     * A numeric offset is used rather than a zone name because it needs no
+     * time zone tables loaded, which many cPanel databases do not have.
+     */
+    try {
+        $pdo->exec("SET time_zone = '" . (new DateTime())->format('P') . "'");
+    } catch (PDOException $e) {
+        error_log('DB time zone: ' . $e->getMessage());   // never fatal
+    }
+
     return $pdo;
 }
 

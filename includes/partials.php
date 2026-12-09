@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/cart.php';
 require_once __DIR__ . '/realestate.php';
+require_once __DIR__ . '/geo.php';
 
 /**
  * One product card for the marketplace grids.
@@ -101,7 +102,7 @@ function seller_card(array $s): void
 
       <p class="small muted" style="margin-bottom:.7rem">
         <i class="fa fa-map-marker"></i>
-        <?= e(trim(($s['city'] ?? '') . ', ' . ($s['country'] ?? ''), ', ') ?: 'Liberia') ?>
+        <?= e(place_line($s) ?: 'Liberia') ?>
         <?php if (!empty($s['sector'])): ?><br><?= e($s['sector']) ?><?php endif; ?>
       </p>
 
@@ -299,4 +300,65 @@ function property_carousel(array $photos, string $title): void
         <?php endforeach; ?>
       </div>
     <?php endif;
+}
+
+/**
+ * The country and county pair, as used by every form that asks where
+ * somebody is.
+ *
+ * The county list is rendered on the server for whichever country is already
+ * chosen, so the field is usable with no JavaScript at all; site.js then
+ * refetches the list when the country changes and relabels the field to the
+ * term that country uses - "County" in Liberia, "State" in Nigeria.
+ *
+ * $v        the posted or stored values: country_code, region_code
+ * $errors   keyed the same way
+ * $required ask for a county as well as a country
+ */
+function place_fields(array $v, array $errors = [], bool $required = true): void
+{
+    $cc    = strtoupper(trim((string) ($v['country_code'] ?? '')));
+    $rc    = trim((string) ($v['region_code'] ?? ''));
+    $label = region_label($cc);
+    $list  = regions_of($cc);
+    $star  = $required ? ' <span class="req">*</span>' : '';
+?>
+  <div class="field-row">
+    <div class="field">
+      <label for="country_code">Country<?= $star ?></label>
+      <select id="country_code" name="country_code" data-country-select
+              <?= $required ? 'required' : '' ?>
+              class="<?= isset($errors['country_code']) ? 'input-error' : '' ?>">
+        <option value="">Choose your country</option>
+        <?php foreach (all_countries() as $c): ?>
+          <option value="<?= e($c['code']) ?>" <?= $c['code'] === $cc ? 'selected' : '' ?>>
+            <?= e($c['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <?php if (isset($errors['country_code'])): ?>
+        <div class="error-text"><?= e($errors['country_code']) ?></div>
+      <?php endif; ?>
+    </div>
+
+    <div class="field">
+      <label for="region_code" data-region-label><?= e($label) ?><?= $star ?></label>
+      <select id="region_code" name="region_code" data-region-select
+              data-label="<?= e($label) ?>"
+              <?= $required ? 'required' : '' ?>
+              <?= $cc === '' ? 'disabled' : '' ?>
+              class="<?= isset($errors['region_code']) ? 'input-error' : '' ?>">
+        <option value="">
+          <?= $cc === '' ? 'Choose a country first' : 'Choose your ' . e(strtolower($label)) ?>
+        </option>
+        <?php foreach ($list as $r): ?>
+          <option value="<?= e($r['code']) ?>" <?= $r['code'] === $rc ? 'selected' : '' ?>>
+            <?= e($r['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <?php if (isset($errors['region_code'])): ?>
+        <div class="error-text"><?= e($errors['region_code']) ?></div>
+      <?php endif; ?>
+    </div>
+  </div>
+<?php
 }

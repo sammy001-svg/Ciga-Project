@@ -9,13 +9,14 @@ $search = input('q');
 $page   = max(1, (int) input('page', 1));
 $per    = 12;
 
-$where  = ["s.status='approved'"];
+$where  = [seller_live_sql('s')];
 $params = [];
 
 if ($search !== '') {
-    $where[]  = '(s.shop_name LIKE ? OR s.description LIKE ? OR s.city LIKE ? OR s.sector LIKE ?)';
+    $where[]  = '(s.shop_name LIKE ? OR s.description LIKE ? OR s.city LIKE ?
+                  OR s.region LIKE ? OR s.country LIKE ? OR s.sector LIKE ?)';
     $like     = '%' . $search . '%';
-    array_push($params, $like, $like, $like, $like);
+    array_push($params, $like, $like, $like, $like, $like, $like);
 }
 
 $sql   = ' FROM sellers s WHERE ' . implode(' AND ', $where);
