@@ -186,8 +186,10 @@ function geo_ready(bool $recheck = false): bool
         // registration quietly refusing to save anybody - no error on the
         // page, no account created. Asking for both means the repair in
         // all_countries() fires for either.
+        // $recheck is passed down: "ask again" has to mean ask all of it again,
+        // or the answer is half fresh and half remembered.
         $ready = (int) val('SELECT COUNT(*) FROM countries', [], 0) > 0
-              && place_columns_present();
+              && place_columns_present($recheck);
     } catch (Throwable $e) {
         $ready = false;                 // tables not created yet
     }
