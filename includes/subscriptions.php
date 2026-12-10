@@ -49,12 +49,19 @@ function billing_periods(): array
  * worse than an error, because nobody notices it. So the upgrade is run once,
  * on purpose, from Admin > Settings > Housekeeping, where it is one button and
  * it does both halves in the right order.
+ *
+ * Which is also why the columns being there is not the test. The test is the
+ * `subscriptions_installed` setting, written as the last act of a migration
+ * that got all the way through. While one is running - columns already added,
+ * periods still being granted - every other request coming in reads the marker
+ * as absent and carries on serving the marketplace as it was. There is no
+ * moment, however brief, when a paid-up shop looks unpaid.
  */
 function subs_ready(bool $recheck = false): bool
 {
     static $ready;
     if ($ready === null || $recheck) {
-        $ready = subs_columns_present();
+        $ready = setting('subscriptions_installed', '0') === '1' && subs_columns_present();
     }
     return $ready;
 }
@@ -785,6 +792,12 @@ function ensure_subscriptions(): array
     $log[]    = $packages
         ? "$packages package(s) are on offer."
         : 'No packages yet — add one under Admin → Packages before sellers can subscribe.';
+
+    // Last, and only now: the tables exist, and every shop that was trading has
+    // a period. Until this line runs, every other request has been treating the
+    // feature as unavailable and serving the marketplace unchanged.
+    setting_set('subscriptions_installed', '1');
+    subs_ready(true);
 
     return $log;
 }

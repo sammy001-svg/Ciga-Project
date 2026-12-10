@@ -159,6 +159,13 @@ columns added, periods not granted — reads as *nobody has paid* and would take
 the whole marketplace dark. Nobody notices a quietly empty shop, which makes it
 worse than an error. So it happens once, deliberately, in the right order.
 
+**And nothing switches on halfway through.** What the site checks is not whether
+the columns exist but a `subscriptions_installed` setting, written as the very
+last act of a migration that got all the way to the end. A visitor whose request
+arrives while one is still running — columns already added, periods still being
+granted — reads that marker as absent and is served the marketplace exactly as
+it was. There is no moment, however brief, when a paid-up shop looks unpaid.
+
 ### Step 5 — lock it down
 
 1. **Delete the whole `install/` folder.** Admin → Settings keeps warning you
