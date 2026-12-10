@@ -409,12 +409,16 @@ function find_products(array $f = []): array
 /** One product with its seller, category, images and reviews. */
 function get_product($idOrSlug): ?array
 {
+    // Only ask for the subscription date when the database has that column:
+    // the files can be newer than the schema for the minutes between uploading
+    // them and running the upgrade, and a product page must not die meanwhile.
+    $ends = subs_enabled() ? ', s.subscription_ends_on AS shop_ends_on' : '';
+
     $p = one(
         'SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                 s.shop_name, s.slug AS shop_slug, s.city AS shop_city, s.country AS shop_country,
                 s.logo AS shop_logo, s.description AS shop_desc, s.status AS shop_status,
-                s.id AS shop_id, s.created_at AS shop_since,
-                s.subscription_ends_on AS shop_ends_on
+                s.id AS shop_id, s.created_at AS shop_since' . $ends . '
            FROM products p
            LEFT JOIN sellers s    ON s.id = p.seller_id
            LEFT JOIN categories c ON c.id = p.category_id

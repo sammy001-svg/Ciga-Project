@@ -9,6 +9,10 @@
 
 require __DIR__ . '/_nav.php';
 
+if (subs_upgrade_needed('Verifying subscription payments')) {
+    return;
+}
+
 expire_subscriptions();
 
 if (is_post()) {

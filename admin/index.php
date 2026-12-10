@@ -108,6 +108,31 @@ if ($pendingReviews)  $todo[] = [$pendingReviews,  'review',              'revie
 if ($newInquiries)    $todo[] = [$newInquiries,    'enquiry',             'inquiries.php?status=new'];
 if ($duePayouts)      $todo[] = [$duePayouts,      'payout',              'payouts.php?status=pending'];
 ?>
+<?php if (!subs_ready()): ?>
+  <!--
+    The first page an administrator lands on, so this is where the one
+    outstanding job after an upload belongs. Until it is done the marketplace
+    is trading as it did before subscriptions existed, which is safe but is
+    not what was intended.
+  -->
+  <div class="alert alert-warn">
+    <i class="fa fa-wrench"></i>
+    <span>
+      <strong>The database needs upgrading.</strong>
+      The subscription tables are not there yet, so nobody is being charged and no
+      shop is locked out — the marketplace is trading normally. One button finishes
+      it, and every shop already approved gets a complimentary period so nothing
+      disappears.
+      <form method="post" action="<?= e(url('admin/settings.php')) ?>"
+            style="display:inline-block;margin-left:.5rem">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="subs">
+        <button class="btn btn-sm">Upgrade the database now</button>
+      </form>
+    </span>
+  </div>
+<?php endif; ?>
+
 <?php if ($todo): ?>
   <div class="alert alert-warn">
     <i class="fa fa-bell-o"></i>

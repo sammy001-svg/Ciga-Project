@@ -444,15 +444,31 @@ require __DIR__ . '/../includes/dash-header.php';
         <div class="dash-card-body">
 
           <?php
-          $paidUp  = (int) val("SELECT COUNT(*) FROM sellers
-                                 WHERE status='approved' AND subscription_ends_on >= '" . today() . "'",
-                               [], 0);
-          $offAir  = (int) val("SELECT COUNT(*) FROM sellers
-                                 WHERE status='approved'
-                                   AND (subscription_ends_on IS NULL
-                                        OR subscription_ends_on < '" . today() . "')", [], 0);
+          // Before the upgrade has been run there are no such columns to count.
+          $subsReady = subs_ready();
+          $paidUp = $offAir = 0;
+          if ($subsReady) {
+              $paidUp  = (int) val("SELECT COUNT(*) FROM sellers
+                                     WHERE status='approved' AND subscription_ends_on >= '" . today() . "'",
+                                   [], 0);
+              $offAir  = (int) val("SELECT COUNT(*) FROM sellers
+                                     WHERE status='approved'
+                                       AND (subscription_ends_on IS NULL
+                                            OR subscription_ends_on < '" . today() . "')", [], 0);
+          }
           $onOffer = count(active_packages());
           ?>
+
+          <?php if (!$subsReady): ?>
+            <div class="alert alert-warn">
+              <strong>The database has not been upgraded yet.</strong>
+              The subscription tables and the two columns on <code>sellers</code> are
+              missing, so nobody is being charged and nobody is locked out — the
+              marketplace is trading exactly as it did before. Press
+              <em>Check the seller subscriptions</em> under Housekeeping below to add
+              them.
+            </div>
+          <?php endif; ?>
 
           <label class="check mb-3">
             <input type="checkbox" name="subscriptions_enabled" value="1"

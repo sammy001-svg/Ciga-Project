@@ -119,13 +119,45 @@ While you are in the file, check these too:
 Visit `https://your-domain/install/` and work through three screens:
 
 1. **Server check** — fix anything marked red before continuing.
-2. **Create the tables** — builds the 19 tables and loads the starter settings,
+2. **Create the tables** — builds the 25 tables and loads the starter settings,
    10 categories, module and service page copy, and 15 chatbot answers.
 3. **Create your admin account** — name, email, password. This screen also has
    a ticked box, **"Add sample shops and products"**, which fills the
    marketplace with three example shops and ten photographed listings so the
    home page does not open empty. Untick it for a live launch, or leave it on
    to look around and remove it later in one click — see §5b.
+
+### Upgrading a site that is already live
+
+**The files and the database are two separate things, and the files always go
+first.** Upload the new code, then run the upgrade. Between those two steps the
+code is newer than the schema, and that is the one moment a deployment can
+look broken.
+
+**It no longer breaks.** Every query that needs a column added by a later
+version is behind a check for whether that column exists. Until the upgrade is
+run, the feature concerned switches itself off and the site behaves exactly as
+the previous version did — the marketplace trades, sellers use their
+dashboards, and the back office opens. An old database makes the site *older*,
+never broken.
+
+So the upgrade is:
+
+1. **Upload the files.** The site keeps serving throughout.
+2. **Sign in to `/admin/`.** The dashboard shows a banner naming whatever is
+   outstanding, with the button that finishes it. Admin → Settings →
+   Housekeeping has the same buttons: **Check the seller subscriptions** and
+   **Refresh the country and county lists**.
+3. **Press it.** Each one adds what is missing, leaves alone anything already
+   there, and is safe to press twice.
+
+**Why it is a button and not automatic.** Adding the columns is the easy half
+of switching subscriptions on. The other half is giving every shop that was
+already trading a complimentary period, and MySQL commits as soon as it alters
+a table, so the two cannot be made one transaction. A half-finished migration —
+columns added, periods not granted — reads as *nobody has paid* and would take
+the whole marketplace dark. Nobody notices a quietly empty shop, which makes it
+worse than an error. So it happens once, deliberately, in the right order.
 
 ### Step 5 — lock it down
 

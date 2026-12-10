@@ -5,6 +5,10 @@
 
 require __DIR__ . '/_nav.php';
 
+if (subs_upgrade_needed('Managing packages')) {
+    return;
+}
+
 $editId = (int) input('edit');
 $edit   = $editId ? one('SELECT * FROM packages WHERE id=?', [$editId]) : null;
 

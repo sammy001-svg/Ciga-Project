@@ -19,20 +19,47 @@ const DEFAULT_COUNTRY = 'LR';
 
 /* ----------------------------------------------------------------- lookups */
 
+/**
+ * Bring the location tables and columns up to date if they are not.
+ *
+ * On a site upgraded by copying the files over, they are not there yet. This
+ * runs from every entry point below rather than only from the one that draws
+ * the form, because a form POST writes before anything is drawn: when only
+ * all_countries() repaired things, registering on a half-upgraded database
+ * saved nobody and said nothing. At most one attempt per request, whether it
+ * worked or not, so a database that refuses to be altered is not asked again
+ * on every lookup.
+ *
+ * Adding nullable columns and loading reference rows is purely additive - it
+ * cannot hide anything that was visible before - which is why this one is safe
+ * to do on a web request, where the subscription upgrade is not.
+ */
+function geo_boot(): bool
+{
+    static $tried = false;
+    if (geo_ready()) {
+        return true;
+    }
+    if ($tried) {
+        return false;
+    }
+    $tried = true;
+    try {
+        ensure_place_columns();
+        ensure_geo();
+    } catch (Throwable $e) {
+        error_log('Geo: cannot load the country lists (' . $e->getMessage() . ')');
+    }
+    place_columns_present(true);
+    return geo_ready(true);
+}
+
 /** Every country, alphabetically. Cached for the life of the request. */
 function all_countries(): array
 {
     static $rows;
     if ($rows === null) {
-        // On a site upgraded by copying the files over, the tables are not
-        // there yet. Load them on the first request that needs them rather
-        // than show an empty select and wait to be noticed.
-        if (!geo_ready()) {
-            ensure_place_columns();
-            ensure_geo();
-            geo_ready(true);
-        }
-        $rows = geo_ready()
+        $rows = geo_boot()
             ? all('SELECT code, name, region_label FROM countries ORDER BY name')
             : [];
     }
@@ -43,7 +70,7 @@ function all_countries(): array
 function country(?string $code): ?array
 {
     $code = strtoupper(trim((string) $code));
-    if ($code === '' || !geo_ready()) {
+    if ($code === '' || !geo_boot()) {
         return null;
     }
     foreach (all_countries() as $c) {
@@ -58,7 +85,7 @@ function country(?string $code): ?array
 function regions_of(?string $countryCode): array
 {
     $code = strtoupper(trim((string) $countryCode));
-    if ($code === '' || !geo_ready()) {
+    if ($code === '' || !geo_boot()) {
         return [];
     }
 
@@ -153,11 +180,49 @@ function geo_ready(bool $recheck = false): bool
         return $ready;
     }
     try {
-        $ready = (int) val('SELECT COUNT(*) FROM countries', [], 0) > 0;
+        // Both halves, or neither. The lists being loaded is not enough: the
+        // three tables people are written to need their location columns, and
+        // an upgrade that got as far as one and not the other used to leave
+        // registration quietly refusing to save anybody - no error on the
+        // page, no account created. Asking for both means the repair in
+        // all_countries() fires for either.
+        $ready = (int) val('SELECT COUNT(*) FROM countries', [], 0) > 0
+              && place_columns_present();
     } catch (Throwable $e) {
         $ready = false;                 // tables not created yet
     }
     return $ready;
+}
+
+/**
+ * Do `users`, `sellers` and `orders` all carry the location columns?
+ *
+ * Cached for the request: it is three SHOW COLUMNS, and the answer cannot
+ * change under us except when we change it ourselves.
+ */
+function place_columns_present(bool $recheck = false): bool
+{
+    static $present;
+    if ($present !== null && !$recheck) {
+        return $present;
+    }
+    $present = true;
+    foreach (['users', 'sellers', 'orders'] as $table) {
+        try {
+            $have = [];
+            foreach (all("SHOW COLUMNS FROM `$table`") as $c) {
+                $have[$c['Field']] = true;
+            }
+            if (!isset($have['country_code'], $have['region'], $have['region_code'])) {
+                $present = false;
+                break;
+            }
+        } catch (Throwable $e) {
+            $present = false;           // no such table yet
+            break;
+        }
+    }
+    return $present;
 }
 
 /**

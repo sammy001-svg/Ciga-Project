@@ -30,10 +30,99 @@ function billing_periods(): array
     ];
 }
 
-/** Is the whole feature switched on? */
+/**
+ * Has the database caught up with this code?
+ *
+ * The files and the database are deployed separately - upload the files, then
+ * run the upgrade - and in between, the code is asking for columns that are not
+ * there yet. Before this check existed that meant a fatal error on the home
+ * page, because the catalogue query is built from seller_live_sql(). So the
+ * question is asked once per request, and until the answer is yes the whole
+ * feature stands down: the marketplace behaves exactly as it did before
+ * subscriptions existed, which is the right way to be wrong.
+ *
+ * It deliberately does NOT repair itself. Adding the columns is the easy half;
+ * the other half is giving every shop that was already trading a complimentary
+ * period, and MySQL commits implicitly on ALTER, so the two cannot be made one
+ * transaction. A half-finished migration - columns added, periods not granted -
+ * reads as "nobody has paid" and takes the entire marketplace dark. That is
+ * worse than an error, because nobody notices it. So the upgrade is run once,
+ * on purpose, from Admin > Settings > Housekeeping, where it is one button and
+ * it does both halves in the right order.
+ */
+function subs_ready(bool $recheck = false): bool
+{
+    static $ready;
+    if ($ready === null || $recheck) {
+        $ready = subs_columns_present();
+    }
+    return $ready;
+}
+
+/**
+ * Stop an admin page that needs the subscription columns when the database has
+ * not been upgraded yet, and say what to do about it. Returns true when it has
+ * taken over the page, so the caller returns without running its own queries.
+ */
+function subs_upgrade_needed(string $what = 'This page'): bool
+{
+    if (subs_ready(true)) {
+        return false;
+    }
+    ?>
+    <div class="dash-card">
+      <div class="dash-card-head">
+        <h3>The database has not been upgraded yet<small>One button, and nothing is
+            lost</small></h3>
+      </div>
+      <div class="dash-card-body">
+        <div class="alert alert-warn">
+          <?= e($what) ?> needs two columns on the <code>sellers</code> table and the
+          <code>packages</code> and <code>subscriptions</code> tables, and they are not
+          there yet. This happens when the files have been uploaded but the upgrade has
+          not been run. Until it is run the marketplace trades exactly as it did before
+          subscriptions existed: every approved shop is live, and nobody is locked out.
+        </div>
+        <form method="post" action="<?= e(url('admin/settings.php')) ?>">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="subs">
+          <button class="btn"><i class="fa fa-wrench"></i> Upgrade the database now</button>
+        </form>
+        <p class="hint mt-2">It adds what is missing and leaves alone anything already
+           there, so it is safe to press twice. Every shop that is already approved is
+           given a complimentary period, so switching this on never empties the
+           marketplace.</p>
+      </div>
+    </div>
+    <?php
+    require __DIR__ . '/dash-footer.php';
+    return true;
+}
+
+/** Does `sellers` actually have the two columns the feature needs? */
+function subs_columns_present(): bool
+{
+    try {
+        $have = [];
+        foreach (all('SHOW COLUMNS FROM `sellers`') as $c) {
+            $have[$c['Field']] = true;
+        }
+        return isset($have['package_id'], $have['subscription_ends_on']);
+    } catch (Throwable $e) {
+        return false;                   // no `sellers` table at all: fresh install
+    }
+}
+
+/**
+ * Is the whole feature switched on?
+ *
+ * Both the administrator's switch and the state of the database. Every query
+ * that names a subscription column is behind this, so an un-migrated database
+ * degrades instead of failing.
+ */
 function subs_enabled(): bool
 {
-    return setting('subscriptions_enabled', '1') === '1';
+    return setting('subscriptions_enabled', '1') === '1' && subs_ready();
 }
 
 /**
@@ -663,6 +752,10 @@ function ensure_subscription_tables(): int
 function ensure_subscriptions(): array
 {
     $added = ensure_subscription_tables();
+
+    // The columns exist now, so let the rest of this request - and the grace
+    // grant below - stop pretending the feature is unavailable.
+    subs_ready(true);
 
     $log   = [];
     $log[] = $added
