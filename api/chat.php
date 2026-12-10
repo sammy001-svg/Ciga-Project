@@ -184,6 +184,19 @@ function resolve_reply(string $message): array
                 null, true];
     }
 
+    // Where are you / how do I get there
+    if (map_enabled()
+        && preg_match('/\b(where (are|is) (you|your office|the office)|your address|directions'
+                    . '|how do i (get|find) (there|you)|find your office|office address'
+                    . '|locate you|map)\b/i', $message)) {
+        return ['Our office is at:<br><strong>' . address_html() . '</strong><br>'
+              . 'Open ' . e(setting('open_hours', 'during office hours')) . '.<br>'
+              . '<a href="' . e(map_directions_url()) . '" target="_blank" rel="noopener noreferrer">'
+              . 'Get directions on Google Maps</a> · '
+              . '<a href="' . e(url('contact.php')) . '">see the map on our contact page</a>',
+                null, false];
+    }
+
     // Seller packages: "how much does it cost to sell", "what are your plans"
     if (subs_enabled()
         && preg_match('/\b(package|packages|subscription|subscribe|plan|plans|pricing|price list'
@@ -313,10 +326,13 @@ function ask_ai(string $message): ?string
 
     // Ground the model in what the site actually says.
     $facts = "COMPANY: " . SITE_NAME . " (" . setting('company_legal', '') . ")\n"
-           . "ADDRESS: " . setting('address', '') . "\n"
+           . "ADDRESS: " . address_inline() . "\n"
            . "PHONE: " . setting('phone', '') . ' / ' . setting('phone_alt', '') . "\n"
            . "EMAIL: " . setting('email', '') . "\n"
-           . "HOURS: " . setting('open_hours', '') . "\n\n";
+           . "HOURS: " . setting('open_hours', '') . "\n"
+           . (map_enabled() ? "DIRECTIONS: there is a map on the contact page; "
+                            . "turn-by-turn link " . map_directions_url() . "\n" : '')
+           . "\n";
 
     $facts .= "REAL ESTATE LISTINGS:\n";
     foreach (all("SELECT title, subtitle, property_kind, city, listing_type

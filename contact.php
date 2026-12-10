@@ -66,7 +66,7 @@ if (is_post()) {
 }
 
 $pageTitle = 'Contact us — ' . SITE_NAME;
-$metaDesc  = 'Get in touch with ' . SITE_NAME . ' in ' . setting('address', 'Liberia')
+$metaDesc  = 'Get in touch with ' . SITE_NAME . ' in ' . address_inline()
            . '. Call ' . setting('phone', '') . ' or email ' . setting('email', '') . '.';
 $barTitle  = 'Contact';
 $crumbs    = ['Contact' => null];
@@ -77,6 +77,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section">
   <div class="wrap">
+    <?php $addrParts = address_parts(); ?>
     <?= flash_render() ?>
 
     <div class="grid" style="grid-template-columns:1fr 380px;gap:44px;align-items:start">
@@ -159,7 +160,7 @@ require __DIR__ . '/includes/header.php';
             <i class="fa fa-map-marker" style="background:rgba(9,162,35,.1);color:var(--green)"></i>
             <div>
               <strong style="color:var(--ink);font-family:var(--head);display:block">Office</strong>
-              <span style="font-size:.88rem"><?= e(setting('address', '')) ?></span>
+              <span style="font-size:.88rem"><?= address_html() ?></span>
             </div>
           </div>
 
@@ -210,6 +211,44 @@ require __DIR__ . '/includes/header.php';
         </div>
       </aside>
     </div>
+
+    <!-- ----------------------------------------------------------- the map -->
+    <?php if (map_enabled()): ?>
+      <div class="map-block mt-4">
+        <div class="map-head">
+          <div>
+            <span class="eyebrow">Find us</span>
+            <!-- Derived, not typed: moving office should not need a code change. -->
+            <h3><?= e($addrParts['city'] !== '' ? $addrParts['city'] : SITE_SHORT) ?></h3>
+            <p class="small muted" style="margin:0"><?= address_html() ?></p>
+          </div>
+          <div class="map-actions">
+            <a class="btn btn-sm" href="<?= e(map_directions_url()) ?>"
+               target="_blank" rel="noopener noreferrer">
+              <i class="fa fa-location-arrow"></i> Get directions
+            </a>
+            <a class="btn btn-sm btn-outline" href="<?= e(map_link_url()) ?>"
+               target="_blank" rel="noopener noreferrer">
+              <i class="fa fa-external-link"></i> Open in Google Maps
+            </a>
+          </div>
+        </div>
+
+        <!--
+          The keyless Google embed: no API key to buy or renew. It is loaded
+          lazily so it costs nothing until somebody scrolls down to it, and the
+          link above it works whether or not the frame loads at all.
+        -->
+        <div class="map-frame">
+          <iframe
+            src="<?= e(map_embed_url()) ?>"
+            title="Map showing the <?= e(SITE_SHORT) ?> office at <?= e(address_inline()) ?>"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen></iframe>
+        </div>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 

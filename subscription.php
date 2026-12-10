@@ -67,7 +67,7 @@ if (setting('payment_bank', '1') === '1') {
 if (setting('payment_mobile', '1') === '1') {
     $methods['mobile_money'] = ['Mobile money', 'fa-mobile', setting('mobile_money_details', '')];
 }
-$methods['cash'] = ['Cash at our office', 'fa-money', setting('address', '')];
+$methods['cash'] = ['Cash at our office', 'fa-money', address_inline()];
 
 /* What they came to buy, from the pricing page or their own choice. */
 $chosen = get_package(input('package'));

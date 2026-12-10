@@ -1543,6 +1543,56 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
 .sub-meter span { display: block; height: 100%; border-radius: 50px; background: var(--grad-green); }
 .sub-meter-low span { background: var(--grad-gold); }
 
+/* ------------------------------------------------------------------ map */
+
+.map-block {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 22px 24px;
+}
+
+.map-head h3 {
+  margin: .2rem 0 .4rem;
+  font-size: 1.25rem;
+}
+
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/*
+ * A fixed aspect box, so the frame never collapses before it loads and the
+ * page does not jump when it does. The grey is what shows while Google is
+ * still fetching.
+ */
+.map-frame {
+  position: relative;
+  height: 420px;
+  background: #e9edea;
+  border-top: 1px solid var(--line);
+}
+
+.map-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
 @media (max-width: 1100px) {
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 34px; }
   .product-detail { grid-template-columns: 1fr; gap: 34px; }
@@ -1580,6 +1630,10 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
 }
 
 @media (max-width: 767px) {
+  .map-frame { height: 300px; }
+  .map-head  { padding: 18px; align-items: flex-start; }
+  .map-actions .btn { flex: 1 1 auto; justify-content: center; }
+
   .property-grid { grid-template-columns: 1fr; }
   .prop-head h2 { font-size: 1.35rem; }
   .prop-price-big { font-size: 1.4rem; }

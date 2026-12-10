@@ -87,7 +87,7 @@ require __DIR__ . '/includes/header.php';
 
         <h2>Contact</h2>
         <p><?= e(setting('company_legal', SITE_NAME)) ?><br>
-           <?= e(setting('address', '')) ?><br>
+           <?= address_html() ?><br>
            <?= e(setting('email', '')) ?> &middot; <?= e(setting('phone', '')) ?></p>
 
         <p class="muted small">Last updated <?= e(date('j F Y')) ?>.</p>

@@ -12,9 +12,16 @@ $fields = [
         'phone'         => ['Main phone number', 'text'],
         'phone_alt'     => ['Second phone number', 'text'],
         'email'         => ['Email address', 'email'],
-        'address'       => ['Office address', 'text'],
+        'address'       => ['Office address', 'textarea'],
         'company_legal' => ['Registered company name', 'text'],
         'open_hours'    => ['Opening hours', 'text'],
+    ],
+    'map' => [
+        'map_enabled' => ['Show the map on the contact page', 'bool'],
+        'map_query'   => ['What Google Maps should look up', 'text'],
+        'map_lat'     => ['Latitude of the pin (optional)', 'lat'],
+        'map_lng'     => ['Longitude of the pin (optional)', 'lng'],
+        'map_zoom'    => ['Zoom level (1 the whole world, 21 a doorway)', 'number'],
     ],
     'social' => [
         'facebook'  => ['Facebook page', 'url'],
@@ -44,9 +51,20 @@ if (is_post()) {
     switch (input('action')) {
 
         case 'save':
+            // Tick boxes are simply absent from the POST when they are off, so
+            // they have to be read before the loop below, which skips any key
+            // the form did not send.
             foreach ($fields as $group) {
                 foreach ($group as $key => [$label, $type]) {
-                    if (!isset($_POST[$key])) {
+                    if ($type === 'bool') {
+                        setting_set($key, isset($_POST[$key]) ? '1' : '0');
+                    }
+                }
+            }
+
+            foreach ($fields as $group) {
+                foreach ($group as $key => [$label, $type]) {
+                    if ($type === 'bool' || !isset($_POST[$key])) {
                         continue;
                     }
                     $value = is_string($_POST[$key]) ? trim($_POST[$key]) : '';
@@ -59,6 +77,17 @@ if (is_post()) {
                     }
                     if ($type === 'url' && $value !== '' && !preg_match('~^https?://~i', $value)) {
                         $value = 'https://' . ltrim($value, '/');
+                    }
+                    // A mistyped coordinate would put the office in the sea, so
+                    // say so rather than saving it.
+                    if (($type === 'lat' || $type === 'lng') && $value !== '') {
+                        $limit = $type === 'lat' ? 90 : 180;
+                        if (!is_numeric($value) || abs((float) $value) > $limit) {
+                            flash('“' . $label . '” has to be a number between -' . $limit
+                                . ' and ' . $limit . ', so it was left alone.', 'warn');
+                            continue;
+                        }
+                        $value = (string) (float) $value;
                     }
                     setting_set($key, mb_substr($value, 0, 4000));
                 }
@@ -184,14 +213,70 @@ require __DIR__ . '/../includes/dash-header.php';
           <p>Shown in the top bar, the footer, the contact page and the chatbot's answers.</p>
           <div class="dash-grid dash-grid-2" style="gap:0 24px">
             <?php foreach ($fields['contact'] as $key => [$label, $type]): ?>
-              <div class="field">
+              <div class="field"<?= $type === 'textarea' ? ' style="grid-column:1/-1"' : '' ?>>
                 <label for="<?= e($key) ?>"><?= e($label) ?></label>
-                <input id="<?= e($key) ?>" name="<?= e($key) ?>"
-                       type="<?= $type === 'email' ? 'email' : 'text' ?>"
-                       value="<?= e(setting($key, '')) ?>">
+                <?php if ($type === 'textarea'): ?>
+                  <textarea id="<?= e($key) ?>" name="<?= e($key) ?>" rows="3"><?= e(setting($key, '')) ?></textarea>
+                  <p class="hint">One line per line, as you would write it on an envelope.
+                     The top bar shows the first and last lines; the footer and the contact
+                     page show all of them.</p>
+                <?php else: ?>
+                  <input id="<?= e($key) ?>" name="<?= e($key) ?>"
+                         type="<?= $type === 'email' ? 'email' : 'text' ?>"
+                         value="<?= e(setting($key, '')) ?>">
+                <?php endif; ?>
               </div>
             <?php endforeach; ?>
           </div>
+        </div>
+
+        <div class="set-group">
+          <h4>The map on the contact page</h4>
+          <p>Leave the coordinates empty and Google looks up the address below, which lands
+             on the right street. Fill them in and the pin sits exactly where you put it:
+             open
+             <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google
+             Maps</a>, right-click your doorway, click the numbers that appear to copy them,
+             then paste the first here as the latitude and the second as the longitude.</p>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" name="map_enabled" value="1"
+                     <?= setting('map_enabled', '1') === '1' ? 'checked' : '' ?>>
+              <span><?= e($fields['map']['map_enabled'][0]) ?></span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="map_query"><?= e($fields['map']['map_query'][0]) ?></label>
+            <input id="map_query" name="map_query" type="text"
+                   value="<?= e(setting('map_query', '')) ?>"
+                   placeholder="<?= e(address_inline()) ?>">
+            <p class="hint">Empty means the office address. Set it to something a map can
+               find if the address has a landmark line in it — “behind the embassy”
+               means a lot to a driver and nothing to Google.</p>
+          </div>
+
+          <div class="dash-grid dash-grid-2" style="gap:0 24px">
+            <?php foreach (['map_lat', 'map_lng', 'map_zoom'] as $key): ?>
+              <div class="field">
+                <label for="<?= e($key) ?>"><?= e($fields['map'][$key][0]) ?></label>
+                <input id="<?= e($key) ?>" name="<?= e($key) ?>" type="text" inputmode="decimal"
+                       value="<?= e(setting($key, $key === 'map_zoom' ? '16' : '')) ?>"
+                       placeholder="<?= $key === 'map_lat' ? '6.31' : ($key === 'map_lng' ? '-10.81' : '16') ?>">
+              </div>
+            <?php endforeach; ?>
+          </div>
+
+          <?php if (map_enabled()): ?>
+            <p class="hint" style="margin-top:.5rem">
+              <i class="fa fa-map-marker"></i>
+              Showing: <strong><?= e(map_point() ?: map_query()) ?></strong> at zoom
+              <?= map_zoom() ?>.
+              <a href="<?= e(map_link_url()) ?>" target="_blank" rel="noopener noreferrer">Check
+              it on Google Maps</a> before you save it for good.
+            </p>
+          <?php endif; ?>
         </div>
 
         <div class="set-group">

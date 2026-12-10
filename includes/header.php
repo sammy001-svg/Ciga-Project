@@ -92,7 +92,7 @@ $jsonLd    = $jsonLd    ?? null;
       <li><i class="fa fa-envelope-o"></i>
         <a href="mailto:<?= e(setting('email', '')) ?>"><?= e(setting('email', '')) ?></a>
       </li>
-      <li><i class="fa fa-map-marker"></i><?= e(setting('address', '')) ?></li>
+      <li><i class="fa fa-map-marker"></i><?= e(address_short()) ?></li>
     </ul>
     <div class="topbar-social">
       <?php foreach (['facebook' => 'facebook', 'twitter' => 'twitter', 'linkedin' => 'linkedin', 'instagram' => 'instagram'] as $key => $icon): ?>

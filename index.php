@@ -32,6 +32,8 @@ $stats = [
 ];
 
 /* Who we are, in the form search engines read. */
+$addr = address_parts();
+
 $jsonLd = [
     '@context' => 'https://schema.org',
     '@graph'   => [
@@ -42,13 +44,19 @@ $jsonLd = [
             'url'         => url(),
             'logo'        => asset('img/logo-main.png'),
             'description' => setting('site_intro', ''),
-            'email'       => setting('contact_email', MAIL_FROM),
-            'telephone'   => setting('contact_phone', ''),
-            'address'     => [
+            // These read `email`, `phone` and `address`: the keys the settings
+            // page actually writes. They were contact_* here, which exist
+            // nowhere, so the Organization block published an empty telephone
+            // and no street address at all.
+            'email'       => setting('email', MAIL_FROM),
+            'telephone'   => setting('phone', ''),
+            'address'     => array_filter([
                 '@type'           => 'PostalAddress',
-                'streetAddress'   => setting('contact_address', ''),
-                'addressCountry'  => 'LR',
-            ],
+                'streetAddress'   => $addr['street'],
+                'addressLocality' => $addr['city'],
+                'addressCountry'  => $addr['country_code'],
+            ], 'strlen'),
+            'hasMap'      => map_link_url(),
             'sameAs'      => array_values(array_filter([
                 setting('social_facebook', ''),
                 setting('social_twitter', ''),

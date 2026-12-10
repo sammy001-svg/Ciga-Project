@@ -106,7 +106,7 @@ $footServices = $navServices ?? all("SELECT slug,title FROM pages WHERE kind='se
           <h5 style="margin-top:2rem">Official info:</h5>
           <ul>
             <li><?= e(setting('company_legal', '')) ?></li>
-            <li><?= e(setting('address', '')) ?></li>
+            <li><?= address_html() ?></li>
             <li><a href="tel:<?= e(preg_replace('/\s+/', '', setting('phone', ''))) ?>"><?= e(setting('phone', '')) ?></a></li>
             <?php if ($alt = setting('phone_alt')): ?>
               <li><a href="tel:<?= e(preg_replace('/\s+/', '', $alt)) ?>"><?= e($alt) ?></a></li>

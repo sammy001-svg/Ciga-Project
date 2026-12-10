@@ -46,8 +46,19 @@ function seed_settings(): string
         'phone'               => '+231886514348',
         'phone_alt'           => '+231777652359',
         'email'               => 'info@cig-africa.com',
-        'address'             => 'Mamba Point, Old CID Road, Montserrado, Liberia',
+        'address'             => "Mamba Point, Old CID Road\nBehind the American Embassy\n"
+                               . 'Monrovia, Liberia',
         'company_legal'       => 'Creative Investment Group Africa LLC',
+
+        // The map on the contact page. The address has a landmark line in it,
+        // which helps a driver and confuses a geocoder, so map_query holds the
+        // part Google can actually find. Fill map_lat/map_lng in from Admin >
+        // Settings to pin the doorway exactly.
+        'map_enabled'         => '1',
+        'map_query'           => 'Old CID Road, Mamba Point, Monrovia, Liberia',
+        'map_lat'             => '',
+        'map_lng'             => '',
+        'map_zoom'            => '16',
         'open_hours'          => 'Mon – Fri: 9 am – 5 pm, Sat: 10 am – 2 pm',
         'years_badge'         => '15',
         'facebook'            => '',
@@ -351,9 +362,12 @@ function seed_faq(): string
          . 'yet been dispatched can be cancelled from your orders page.', 0, 6],
 
         ['Where are you located?',
-         'where|location|address|office|visit|find you|montserrado|monrovia|liberia',
-         'Our office is at <strong>Mamba Point, Old CID Road, Montserrado, Liberia</strong>. '
-         . 'We are open Monday to Friday, 9 am to 5 pm, and Saturday 10 am to 2 pm.', 1, 7],
+         'where|location|address|office|visit|find you|montserrado|monrovia|liberia'
+         . '|map|directions|embassy|mamba point|cid road|how do i get there',
+         'Our office is at <strong>Mamba Point, Old CID Road, behind the American Embassy, '
+         . 'Monrovia, Liberia</strong>. We are open Monday to Friday, 9 am to 5 pm, and '
+         . 'Saturday 10 am to 2 pm. There is a map on our '
+         . '<a href="contact.php">contact page</a>.', 1, 7],
 
         ['How do I contact a person?',
          'contact|phone|call|talk to someone|human|agent|support|email|speak',

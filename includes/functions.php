@@ -331,10 +331,20 @@ function flash_render(): string
 
 /* ---------------------------------------------------------------- settings */
 
-/** Read a row from the settings table (cached per request). */
-function setting(string $key, $default = null)
+/**
+ * Read a row from the settings table (cached per request).
+ *
+ * $reload empties the cache; setting_forget() is the readable way to ask.
+ */
+function setting(string $key, $default = null, bool $reload = false)
 {
     static $cache = null;
+    if ($reload) {
+        $cache = null;
+        if ($key === '') {
+            return null;
+        }
+    }
     if ($cache === null) {
         $cache = [];
         try {
@@ -352,6 +362,169 @@ function setting_set(string $key, $value): void
 {
     q('INSERT INTO settings (`skey`,`svalue`) VALUES (?,?)
        ON DUPLICATE KEY UPDATE `svalue`=VALUES(`svalue`)', [$key, (string) $value]);
+    setting_forget();
+}
+
+/**
+ * Drop the per-request settings cache.
+ *
+ * setting() caches on first read, so without this a page that saves a setting
+ * and then renders it shows the old value until the next request.
+ */
+function setting_forget(): void
+{
+    setting('', null, true);
+}
+
+/* --------------------------------------------------------- address and map */
+
+/**
+ * The office address, as the separate lines it is meant to be read in.
+ *
+ * One setting holds the whole thing, one line per line, so there is a single
+ * place to correct it. Everything else here is a rendering of these lines:
+ * never hard-code the address anywhere, or it goes stale the first time the
+ * company moves.
+ */
+function address_lines(): array
+{
+    $raw = (string) setting('address', '');
+    $out = [];
+    foreach (preg_split('/\r\n|\r|\n/', $raw) as $line) {
+        $line = trim($line);
+        if ($line !== '') {
+            $out[] = $line;
+        }
+    }
+    return $out;
+}
+
+/** The address on one line, for a top bar, a footer list or an email. */
+function address_inline(string $glue = ', '): string
+{
+    return implode($glue, address_lines());
+}
+
+/** The address over several lines, already escaped. For a contact card. */
+function address_html(): string
+{
+    return implode('<br>', array_map('e', address_lines()));
+}
+
+/**
+ * The short form, for somewhere with no room: the street and the city, without
+ * the landmark line in between. With two lines or fewer it is the whole thing.
+ */
+function address_short(): string
+{
+    $l = address_lines();
+    return count($l) > 2 ? $l[0] . ', ' . end($l) : implode(', ', $l);
+}
+
+/**
+ * The address broken into the parts schema.org wants.
+ *
+ * The last line is read as "City, Country" - the way an address is written
+ * everywhere - and the lines above it are the street. The country comes back
+ * as its ISO 3166-1 alpha-2 code when we recognise the name, because that is
+ * what addressCountry is specified to take.
+ */
+function address_parts(): array
+{
+    $lines = address_lines();
+    $tail  = array_pop($lines);
+    $bits  = array_filter(array_map('trim', explode(',', (string) $tail)), 'strlen');
+    $bits  = array_values($bits);
+
+    $country = count($bits) > 1 ? array_pop($bits) : '';
+    $city    = implode(', ', $bits);
+
+    $code = '';
+    if ($country !== '') {
+        try {
+            $code = (string) val('SELECT code FROM countries WHERE name = ?', [$country], '');
+        } catch (Throwable $e) {
+            $code = '';                 // the geo tables may not be loaded yet
+        }
+    }
+
+    return [
+        'street'       => implode(', ', $lines),
+        'city'         => $city,
+        'country'      => $country,
+        'country_code' => $code !== '' ? $code : $country,
+    ];
+}
+
+/** What Google Maps should look up. The address unless a pin is set. */
+function map_query(): string
+{
+    $q = trim((string) setting('map_query', ''));
+    return $q !== '' ? $q : address_inline();
+}
+
+/**
+ * The exact pin, if somebody has set one, as "lat,lng".
+ *
+ * Geocoding an address lands in the right street; coordinates land on the
+ * door. Both fields have to be present and in range to count, so a half-filled
+ * form falls back to the address rather than dropping a pin in the sea.
+ */
+function map_point(): ?string
+{
+    $lat = trim((string) setting('map_lat', ''));
+    $lng = trim((string) setting('map_lng', ''));
+    if ($lat === '' || $lng === '' || !is_numeric($lat) || !is_numeric($lng)) {
+        return null;
+    }
+    $lat = (float) $lat;
+    $lng = (float) $lng;
+    if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+        return null;
+    }
+    return rtrim(rtrim(number_format($lat, 6, '.', ''), '0'), '.')
+         . ',' . rtrim(rtrim(number_format($lng, 6, '.', ''), '0'), '.');
+}
+
+/** Zoom level for the embed, kept inside what Google accepts. */
+function map_zoom(): int
+{
+    return max(1, min(21, (int) setting('map_zoom', '16')));
+}
+
+/**
+ * Source for the map iframe.
+ *
+ * This is the keyless embed, so there is no API key to buy, register a domain
+ * for or have expire quietly two years from now. It is the one Google has
+ * served for this purpose for years and it needs no billing account, which
+ * matters on shared hosting.
+ */
+function map_embed_url(): string
+{
+    $point = map_point();
+    return 'https://maps.google.com/maps?q=' . rawurlencode($point ?: map_query())
+         . '&z=' . map_zoom() . '&hl=en&output=embed';
+}
+
+/** "Open in Google Maps" - the full site, for someone who wants to look around. */
+function map_link_url(): string
+{
+    return 'https://www.google.com/maps/search/?api=1&query='
+         . rawurlencode(map_point() ?: map_query());
+}
+
+/** "Get directions" - straight into turn-by-turn from wherever they are. */
+function map_directions_url(): string
+{
+    return 'https://www.google.com/maps/dir/?api=1&destination='
+         . rawurlencode(map_point() ?: map_query());
+}
+
+/** Is there a map to show at all? */
+function map_enabled(): bool
+{
+    return setting('map_enabled', '1') === '1' && map_query() !== '';
 }
 
 /* ----------------------------------------------------------------- uploads */
@@ -617,7 +790,7 @@ function send_mail(string $to, string $subject, string $htmlBody): bool
           . 'font-size:18px">' . e(SITE_SHORT) . ' Marketplace</div>'
           . '<div style="padding:24px;border:1px solid #e6e6e6;border-top:0">' . $htmlBody . '</div>'
           . '<div style="padding:14px 24px;color:#888;font-size:12px">'
-          . e(SITE_NAME) . ' &middot; Mamba Point, Old CID Road, Montserrado, Liberia</div></div>';
+          . e(SITE_NAME) . ' &middot; ' . e(address_inline()) . '</div></div>';
 
     try {
         return @mail($to, $subject, $html, implode("\r\n", $headers));

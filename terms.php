@@ -36,7 +36,7 @@ require __DIR__ . '/includes/header.php';
 
         <h2>1. Who we are</h2>
         <p><?= e(setting('company_legal', SITE_NAME)) ?>, of
-           <?= e(setting('address', '')) ?>, operates this website and the marketplace on it.
+           <?= e(address_inline()) ?>, operates this website and the marketplace on it.
            You can reach us at <?= e(setting('email', '')) ?> or
            <?= e(setting('phone', '')) ?>.</p>
 

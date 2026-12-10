@@ -147,7 +147,8 @@ Visit `https://your-domain/install/` and work through three screens:
 Sign in at `/login.php` with the admin account, then use the menu at `/admin/`.
 
 1. **Settings** — phone numbers, email, address, opening hours, social links,
-   the wording on the home page, commission rate, delivery fee.
+   the wording on the home page, commission rate, delivery fee. The address is a
+   box of several lines: write it as you would on an envelope (see §5f).
 2. **Settings → Payments** — three manual methods are supported out of the box:
    *cash on delivery*, *bank transfer* and *mobile money*. Turn on the ones you
    use and paste the account details buyers should pay into; the details appear
@@ -493,6 +494,64 @@ Expiry is swept on demand rather than by cron — the admin subscriptions page
 expires anything out of date when it loads, and a lapsed shop is hidden by the
 date comparison whether or not the sweep has run, so a site with no cron job
 still behaves correctly.
+
+## 5f. The office address and the map
+
+**The address is written once.** It lives in one setting — **Admin → Settings →
+Contact details** — as a box of several lines:
+
+```
+Mamba Point, Old CID Road
+Behind the American Embassy
+Monrovia, Liberia
+```
+
+Everywhere it appears is a rendering of those lines, so correcting it in one
+place corrects it everywhere, including in the emails the site sends:
+
+| Where | How it reads |
+|---|---|
+| the top bar | the first and last lines only — there is no room for the landmark |
+| the footer, the contact page, the privacy page | every line, one per line |
+| the terms page, the chatbot, order emails | one line, comma-separated |
+| the home page's structured data | split into `streetAddress`, `addressLocality` and `addressCountry` |
+
+That last one is worth a word. The final line is read as *City, Country*, the
+lines above it are the street, and the country is matched against the ISO list
+(§5d) so search engines get `LR` rather than the word "Liberia" — which is what
+`addressCountry` is specified to take. Nothing is hard-coded: move office,
+change the one setting, and the schema follows.
+
+### The map on the contact page
+
+The contact page carries a Google map with **Get directions** and **Open in
+Google Maps** beside it. It is controlled from **Admin → Settings → The map on
+the contact page**:
+
+* **Show the map** — off takes the whole band away and leaves the address alone.
+* **What Google Maps should look up** — empty means the office address.
+  Our address has a landmark line in it, and *"behind the American Embassy"*
+  means a great deal to a driver and nothing whatever to a geocoder, so this is
+  seeded with the part a map can find: `Old CID Road, Mamba Point, Monrovia,
+  Liberia`.
+* **Latitude and longitude** — optional, and empty out of the box. Looking up
+  the address lands on the right street; coordinates land on the door. To pin it
+  exactly: open [Google Maps](https://www.google.com/maps), right-click your
+  doorway, click the numbers that appear to copy them, and paste the first as
+  the latitude and the second as the longitude. A number out of range, or a word
+  where a number belongs, is refused with a message rather than saved — a typo
+  there would drop the pin in the ocean. Both fields have to be filled for the
+  pin to count, so a half-finished edit falls back to the address.
+* **Zoom** — 1 is the whole world, 21 is a doorway. 16 shows the neighbourhood.
+
+**There is no API key, and nothing to renew.** The map uses Google's keyless
+embed, so there is no billing account to set up, no key to restrict to a domain
+and no key to expire quietly in two years. The frame is loaded lazily, so it
+costs a visitor nothing until they scroll down to it, and the two links above it
+work whether the frame loads or not.
+
+The chatbot also answers *"where are you"*, *"how do I get there"* and *"can I
+see a map"* with the address and a turn-by-turn link.
 
 ## 6. The chatbot
 
