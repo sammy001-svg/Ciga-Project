@@ -193,7 +193,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 .topbar-list { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .topbar-list li { display: flex; align-items: center; gap: .5em; }
 .topbar-list i { color: var(--lime); }
-.topbar-social { display: flex; gap: 14px; }
+.topbar-social { display: flex; gap: 14px; align-items: center; }
+.topbar-social a { display: inline-flex; align-items: center; }
 
 .site-header { background: #fff; box-shadow: 0 2px 14px rgba(16,40,26,.07); position: relative; z-index: 60; }
 .site-header.is-stuck {
@@ -566,6 +567,20 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
 .input-group .input { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .input-group .btn { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; box-shadow: none; }
 
+.pw-wrap { position: relative; display: flex; align-items: center; }
+.pw-wrap input { padding-right: 2.8rem; }
+.pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; transition: color .2s, background .2s;
+}
+.pw-toggle:hover, .pw-toggle:focus-visible { color: var(--green); background: var(--bg-soft); }
+.pw-match { font-size: .78rem; margin-top: .35rem; font-weight: 500; }
+.pw-match.ok  { color: var(--green); }
+.pw-match.bad { color: #c62828; }
+
 /* quantity stepper */
 .qty { display: inline-flex; align-items: center; border: 1px solid #d9e0d9; border-radius: 50px; overflow: hidden; }
 .qty button {
@@ -810,7 +825,34 @@ input[type=file] { padding: .55rem; background: var(--bg-soft); font-size: .88re
 .team-card { text-align: center; background: #fff; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
 .team-card img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin-bottom: 1.1rem; border: 4px solid var(--bg-soft); }
 .team-card h4 { margin-bottom: .2rem; font-size: 1.05rem; }
-.team-card .role { font-size: .83rem; color: var(--green); font-weight: 600; font-family: var(--head); }
+.team-card .role { display: block; font-size: .83rem; color: var(--green); font-weight: 600; font-family: var(--head); }
+
+.team-filter { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 42px; }
+.team-filter a {
+  padding: .55rem 1.3rem; border-radius: 50px; font-family: var(--head); font-size: .86rem; font-weight: 600;
+  color: var(--body); background: var(--bg-soft); border: 1px solid var(--line); transition: all .2s;
+}
+.team-filter a:hover { border-color: var(--green); color: var(--green); }
+.team-filter a.active { background: var(--grad-green); border-color: transparent; color: #fff; }
+
+.team-section + .team-section { margin-top: 56px; padding-top: 46px; border-top: 1px solid var(--line); }
+.team-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.team-profile { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--line); }
+.team-initials {
+  width: 120px; height: 120px; border-radius: 50%; margin-bottom: 1.1rem;
+  background: var(--grad-green); color: #fff; display: grid; place-items: center;
+  font-family: var(--head); font-size: 2.3rem; font-weight: 700; border: 4px solid var(--bg-soft);
+}
+.team-group-badge { margin-bottom: .55rem; }
+.team-dept { display: block; font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+.team-bio { font-size: .9rem; color: var(--body); margin-top: .85rem; line-height: 1.65; }
+.team-links { display: flex; gap: 8px; justify-content: center; margin-top: auto; padding-top: 1rem; }
+.team-links a {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg-soft); color: var(--ink); font-size: .86rem; transition: background .2s, color .2s;
+}
+.team-links a:hover { background: var(--green); color: #fff; }
 
 /* CTA band */
 .cta-band { position: relative; overflow: hidden; background: var(--bg-dark); color: #fff; padding: 72px 0; }

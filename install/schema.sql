@@ -466,6 +466,26 @@ CREATE TABLE IF NOT EXISTS `regions` (
     REFERENCES `countries` (`code`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------------------------------------------------------- board & staff
+CREATE TABLE IF NOT EXISTS `team_members` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name`       VARCHAR(160) NOT NULL,
+  `role`       VARCHAR(160) DEFAULT NULL,
+  `group_type` ENUM('board','staff') NOT NULL DEFAULT 'staff',
+  `department` VARCHAR(120) DEFAULT NULL,
+  `bio`        TEXT,
+  `photo`      VARCHAR(190) DEFAULT NULL,
+  `email`      VARCHAR(190) DEFAULT NULL,
+  `phone`      VARCHAR(40)  DEFAULT NULL,
+  `linkedin`   VARCHAR(255) DEFAULT NULL,
+  `sort`       INT NOT NULL DEFAULT 0,
+  `status`     ENUM('active','hidden') NOT NULL DEFAULT 'active',
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `status_group_sort` (`status`,`group_type`,`sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -------------------------------------------------------------- activity log
 CREATE TABLE IF NOT EXISTS `activity_log` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

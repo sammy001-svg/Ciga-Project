@@ -551,4 +551,58 @@
       });
     });
   }
+
+  /* -------------------------------------------- password visibility & match */
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.pw-toggle') : null;
+    if (!btn) return;
+    var wrap = btn.closest('.pw-wrap');
+    var fld  = wrap ? wrap.querySelector('input') : null;
+    if (!fld) return;
+
+    var show = fld.type === 'password';
+    fld.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+
+    var icon = btn.querySelector('i');
+    if (icon) {
+      icon.classList.toggle('fa-eye', !show);
+      icon.classList.toggle('fa-eye-slash', show);
+    }
+  });
+
+  $$('input[data-match]').forEach(function (confirmFld) {
+    var form   = confirmFld.form || document;
+    var target = $(confirmFld.getAttribute('data-match'), form);
+    if (!target) return;
+
+    var note = $('[data-match-for="' + confirmFld.id + '"]', form);
+
+    function syncMatch() {
+      var a = target.value;
+      var b = confirmFld.value;
+
+      if (b === '') {
+        confirmFld.setCustomValidity('');
+        confirmFld.classList.remove('input-error');
+        if (note) { note.textContent = ''; note.className = 'pw-match'; }
+        return;
+      }
+
+      if (a === b) {
+        confirmFld.setCustomValidity('');
+        confirmFld.classList.remove('input-error');
+        if (note) { note.textContent = 'Passwords match.'; note.className = 'pw-match ok'; }
+      } else {
+        confirmFld.setCustomValidity('Passwords do not match.');
+        confirmFld.classList.add('input-error');
+        if (note) { note.textContent = 'Passwords do not match.'; note.className = 'pw-match bad'; }
+      }
+    }
+
+    target.addEventListener('input', syncMatch);
+    confirmFld.addEventListener('input', syncMatch);
+  });
 })();

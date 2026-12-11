@@ -28,6 +28,7 @@ $fields = [
         'twitter'   => ['X / Twitter', 'url'],
         'linkedin'  => ['LinkedIn', 'url'],
         'instagram' => ['Instagram', 'url'],
+        'tiktok'    => ['TikTok', 'url'],
     ],
     'home' => [
         'hero_eyebrow' => ['Small line above the headline', 'text'],
@@ -298,7 +299,7 @@ require __DIR__ . '/../includes/dash-header.php';
         <div class="set-group">
           <h4>Social links</h4>
           <p>Leave one blank to hide its icon. The footer falls back to your phone and email
-             when all four are empty.</p>
+             when all are empty.</p>
           <div class="dash-grid dash-grid-2" style="gap:0 24px">
             <?php foreach ($fields['social'] as $key => [$label, $type]): ?>
               <div class="field">

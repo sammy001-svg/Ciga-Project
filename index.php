@@ -9,6 +9,7 @@
 
 require_once __DIR__ . '/includes/partials.php';
 require_once __DIR__ . '/includes/realestate.php';
+require_once __DIR__ . '/includes/team.php';
 
 $pageTitle  = 'Marketplace — ' . SITE_NAME;
 $metaDesc   = setting('hero_text', '') . ' ' . setting('site_intro', '');
@@ -57,12 +58,7 @@ $jsonLd = [
                 'addressCountry'  => $addr['country_code'],
             ], 'strlen'),
             'hasMap'      => map_link_url(),
-            'sameAs'      => array_values(array_filter([
-                setting('social_facebook', ''),
-                setting('social_twitter', ''),
-                setting('social_linkedin', ''),
-                setting('social_instagram', ''),
-            ])),
+            'sameAs'      => array_column(social_links(), 'url'),
         ],
         [
             '@type'           => 'WebSite',
@@ -390,6 +386,7 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <!-- ============================================================ team -->
+<?php $homeTeam = active_team_members(null, 4); ?>
 <section class="section">
   <div class="wrap">
     <div class="sec-head">
@@ -398,21 +395,28 @@ require __DIR__ . '/includes/header.php';
       <p>Questions about a listing, an order or compliance? Speak to the people who run it.</p>
     </div>
 
-    <div class="grid grid-2" style="max-width:720px;margin:0 auto">
-      <div class="team-card">
-        <img src="<?= e(asset('img/team-1.jpg')) ?>" alt="Maliki B. Konneh" loading="lazy">
-        <h4>Maliki B. Konneh</h4>
-        <span class="role">Creative Investment Group Africa</span>
+    <?php if ($homeTeam): ?>
+      <div class="grid team-grid">
+        <?php foreach ($homeTeam as $m) render_team_card($m, false); ?>
       </div>
-      <div class="team-card">
-        <img src="<?= e(asset('img/team-2.jpg')) ?>" alt="Dedeh Freeman" loading="lazy">
-        <h4>Dedeh Freeman</h4>
-        <span class="role">Creative Investment Group Africa</span>
+    <?php else: ?>
+      <div class="grid grid-2" style="max-width:720px;margin:0 auto">
+        <div class="team-card">
+          <img src="<?= e(asset('img/team-1.jpg')) ?>" alt="Maliki B. Konneh" loading="lazy">
+          <h4>Maliki B. Konneh</h4>
+          <span class="role">Creative Investment Group Africa</span>
+        </div>
+        <div class="team-card">
+          <img src="<?= e(asset('img/team-2.jpg')) ?>" alt="Dedeh Freeman" loading="lazy">
+          <h4>Dedeh Freeman</h4>
+          <span class="role">Creative Investment Group Africa</span>
+        </div>
       </div>
-    </div>
+    <?php endif; ?>
 
-    <div class="text-center mt-3">
+    <div class="text-center mt-3 flex gap-2 wrap-flex" style="justify-content:center">
       <a class="btn" href="<?= e(url('contact.php')) ?>"><i class="fa fa-envelope-o"></i> Contact the team</a>
+      <a class="btn btn-outline" href="<?= e(url('team.php')) ?>">Meet our Board &amp; Staff</a>
     </div>
   </div>
 </section>

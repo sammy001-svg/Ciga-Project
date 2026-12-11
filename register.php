@@ -31,13 +31,14 @@ if (is_post()) {
         flash('Please accept the terms to create an account.', 'error');
     } else {
         [$id, $err] = create_user([
-            'name'           => $v['name'],
-            'email'          => $v['email'],
-            'phone'          => $v['phone'],
-            'password'       => $_POST['password'] ?? '',
-            'country_code'   => $v['country_code'],
-            'region_code'    => $v['region_code'],
-            'place_required' => true,
+            'name'             => $v['name'],
+            'email'            => $v['email'],
+            'phone'            => $v['phone'],
+            'password'         => $_POST['password'] ?? '',
+            'password_confirm' => $_POST['password_confirm'] ?? '',
+            'country_code'     => $v['country_code'],
+            'region_code'      => $v['region_code'],
+            'place_required'   => true,
         ], 'buyer');
 
         if ($err) {
@@ -115,9 +116,22 @@ require __DIR__ . '/includes/header.php';
 
           <div class="field">
             <label for="password">Password <span class="req">*</span></label>
-            <input id="password" name="password" type="password" minlength="8" required
-                   autocomplete="new-password">
+            <?= password_input('password', 'password', [
+                'minlength'    => 8,
+                'required'     => true,
+                'autocomplete' => 'new-password',
+            ]) ?>
             <p class="hint">At least 8 characters. Use something you do not use elsewhere.</p>
+          </div>
+
+          <div class="field">
+            <label for="password_confirm">Confirm password <span class="req">*</span></label>
+            <?= password_input('password_confirm', 'password_confirm', [
+                'minlength'    => 8,
+                'required'     => true,
+                'autocomplete' => 'new-password',
+                'data-match'   => '#password',
+            ]) ?>
           </div>
 
           <div class="field">

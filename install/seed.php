@@ -65,6 +65,7 @@ function seed_settings(): string
         'twitter'             => '',
         'linkedin'            => '',
         'instagram'           => '',
+        'tiktok'              => '',
         'commission_rate'     => (string) DEFAULT_COMMISSION,
         'shipping_flat'       => '0',
         'shipping_free_over'  => '0',

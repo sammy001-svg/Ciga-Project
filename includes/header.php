@@ -73,7 +73,7 @@ $jsonLd    = $jsonLd    ?? null;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>?v=1.1">
+<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>?v=1.4">
 </head>
 <body class="<?= e($bodyClass) ?>">
 
@@ -95,11 +95,9 @@ $jsonLd    = $jsonLd    ?? null;
       <li><i class="fa fa-map-marker"></i><?= e(address_short()) ?></li>
     </ul>
     <div class="topbar-social">
-      <?php foreach (['facebook' => 'facebook', 'twitter' => 'twitter', 'linkedin' => 'linkedin', 'instagram' => 'instagram'] as $key => $icon): ?>
-        <?php if ($link = setting($key)): ?>
-          <a href="<?= e($link) ?>" target="_blank" rel="noopener noreferrer"
-             aria-label="<?= e(ucfirst($key)) ?>"><i class="fa fa-<?= e($icon) ?>"></i></a>
-        <?php endif; ?>
+      <?php foreach (social_links() as $s): ?>
+        <a href="<?= e($s['url']) ?>" target="_blank" rel="noopener noreferrer"
+           aria-label="<?= e($s['label']) ?>"><?= $s['icon'] ?></a>
       <?php endforeach; ?>
       <?php if (!$me): ?>
         <a href="<?= e(url('become-seller.php')) ?>"><i class="fa fa-shopping-bag"></i> Sell with us</a>
@@ -119,7 +117,15 @@ $jsonLd    = $jsonLd    ?? null;
     <nav class="nav" aria-label="Main menu">
       <ul>
         <li><a class="<?= trim(nav_active('index.php')) ?>" href="<?= e(url('index.php')) ?>">Home</a></li>
-        <li><a class="<?= trim(nav_active('about.php')) ?>" href="<?= e(url('about.php')) ?>">About Us</a></li>
+        <li>
+          <a class="<?= trim(nav_active('about.php') . nav_active('team.php')) ?>" href="<?= e(url('about.php')) ?>">
+            About Us <i class="fa fa-angle-down caret"></i>
+          </a>
+          <ul>
+            <li><a href="<?= e(url('about.php')) ?>">Who we are</a></li>
+            <li><a href="<?= e(url('team.php')) ?>">Board &amp; Staff</a></li>
+          </ul>
+        </li>
 
         <li>
           <a href="<?= e(url('marketplace.php')) ?>" class="<?= trim(nav_active('marketplace.php')) ?>">
@@ -240,7 +246,13 @@ $jsonLd    = $jsonLd    ?? null;
   </div>
   <ul>
     <li><a href="<?= e(url('index.php')) ?>">Home</a></li>
-    <li><a href="<?= e(url('about.php')) ?>">About Us</a></li>
+    <li>
+      <button class="sub-toggle" type="button">About Us <i class="fa fa-angle-down"></i></button>
+      <ul>
+        <li><a href="<?= e(url('about.php')) ?>">Who we are</a></li>
+        <li><a href="<?= e(url('team.php')) ?>">Board &amp; Staff</a></li>
+      </ul>
+    </li>
     <li>
       <button class="sub-toggle" type="button">Marketplace <i class="fa fa-angle-down"></i></button>
       <ul>

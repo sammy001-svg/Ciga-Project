@@ -49,15 +49,12 @@ $footServices = $navServices ?? all("SELECT slug,title FROM pages WHERE kind='se
           <p><?= e(setting('site_about', 'We are a diversified and fully integrated conglomerate. The Group’s interests cut across a range of sectors in Liberia and across Africa.')) ?></p>
           <div class="social">
             <?php
-            $socials = ['facebook' => 'facebook', 'twitter' => 'twitter',
-                        'linkedin' => 'linkedin', 'instagram' => 'instagram'];
-            $any = false;
-            foreach ($socials as $key => $icon):
-                if ($link = setting($key)): $any = true; ?>
-                  <a href="<?= e($link) ?>" target="_blank" rel="noopener noreferrer"
-                     aria-label="<?= e(ucfirst($key)) ?>"><i class="fa fa-<?= e($icon) ?>"></i></a>
-            <?php endif; endforeach; ?>
-            <?php if (!$any): ?>
+            $socials = social_links();
+            foreach ($socials as $s): ?>
+              <a href="<?= e($s['url']) ?>" target="_blank" rel="noopener noreferrer"
+                 aria-label="<?= e($s['label']) ?>"><?= $s['icon'] ?></a>
+            <?php endforeach; ?>
+            <?php if (!$socials): ?>
               <a href="mailto:<?= e(setting('email', '')) ?>" aria-label="Email"><i class="fa fa-envelope"></i></a>
               <a href="tel:<?= e(preg_replace('/\s+/', '', setting('phone', ''))) ?>" aria-label="Phone"><i class="fa fa-phone"></i></a>
             <?php endif; ?>
@@ -123,6 +120,7 @@ $footServices = $navServices ?? all("SELECT slug,title FROM pages WHERE kind='se
       <span>&copy; <?= date('Y') ?> All rights reserved by <?= e(setting('company_legal', SITE_NAME)) ?></span>
       <ul>
         <li><a href="<?= e(url('about.php')) ?>">About</a></li>
+        <li><a href="<?= e(url('team.php')) ?>">Board &amp; Staff</a></li>
         <li><a href="<?= e(url('contact.php')) ?>">Contact</a></li>
         <li><a href="<?= e(url('terms.php')) ?>">Terms</a></li>
         <li><a href="<?= e(url('privacy.php')) ?>">Privacy</a></li>
@@ -137,7 +135,7 @@ $footServices = $navServices ?? all("SELECT slug,title FROM pages WHERE kind='se
 
 <?php require __DIR__ . '/chatbot.php'; ?>
 
-<script src="<?= e(asset('js/site.js')) ?>?v=1.0"></script>
+<script src="<?= e(asset('js/site.js')) ?>?v=1.1"></script>
 <script>window.CIGA = { base: <?= json_encode(base_url()) ?>, token: <?= json_encode(csrf_token()) ?> };</script>
 <?php if (setting('chatbot_enabled', '1') === '1'): ?>
   <script src="<?= e(asset('js/chatbot.js')) ?>?v=1.0"></script>

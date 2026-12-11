@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/includes/partials.php';
 require_once __DIR__ . '/includes/realestate.php';
+require_once __DIR__ . '/includes/team.php';
 
 $page = one("SELECT * FROM pages WHERE slug='about-us' AND status='active'");
 
@@ -138,6 +139,7 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <!-- ---------------------------------------------------------------- team -->
+<?php $teamPreview = active_team_members(null, 4); ?>
 <section class="section">
   <div class="wrap">
     <div class="sec-head">
@@ -145,17 +147,29 @@ require __DIR__ . '/includes/header.php';
       <h2>Our expert team members will assist you</h2>
     </div>
 
-    <div class="grid grid-2" style="max-width:720px;margin:0 auto">
-      <div class="team-card">
-        <img src="<?= e(asset('img/team-1.jpg')) ?>" alt="Maliki B. Konneh" loading="lazy">
-        <h4>Maliki B. Konneh</h4>
-        <span class="role"><?= e(setting('company_legal', SITE_NAME)) ?></span>
+    <?php if ($teamPreview): ?>
+      <div class="grid team-grid">
+        <?php foreach ($teamPreview as $m) render_team_card($m, false); ?>
       </div>
-      <div class="team-card">
-        <img src="<?= e(asset('img/team-2.jpg')) ?>" alt="Dedeh Freeman" loading="lazy">
-        <h4>Dedeh Freeman</h4>
-        <span class="role"><?= e(setting('company_legal', SITE_NAME)) ?></span>
+    <?php else: ?>
+      <div class="grid grid-2" style="max-width:720px;margin:0 auto">
+        <div class="team-card">
+          <img src="<?= e(asset('img/team-1.jpg')) ?>" alt="Maliki B. Konneh" loading="lazy">
+          <h4>Maliki B. Konneh</h4>
+          <span class="role"><?= e(setting('company_legal', SITE_NAME)) ?></span>
+        </div>
+        <div class="team-card">
+          <img src="<?= e(asset('img/team-2.jpg')) ?>" alt="Dedeh Freeman" loading="lazy">
+          <h4>Dedeh Freeman</h4>
+          <span class="role"><?= e(setting('company_legal', SITE_NAME)) ?></span>
+        </div>
       </div>
+    <?php endif; ?>
+
+    <div class="text-center mt-3">
+      <a class="btn btn-outline" href="<?= e(url('team.php')) ?>">
+        Meet our Board &amp; Staff <i class="fa fa-long-arrow-right"></i>
+      </a>
     </div>
   </div>
 </section>

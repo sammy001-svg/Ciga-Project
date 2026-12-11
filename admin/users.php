@@ -16,10 +16,11 @@ if (is_post()) {
     if (input('action') === 'create') {
         $role = in_array(input('role'), ['admin', 'buyer'], true) ? input('role') : 'buyer';
         [$newId, $err] = create_user([
-            'name'     => input('name'),
-            'email'    => input('email'),
-            'phone'    => input('phone'),
-            'password' => $_POST['password'] ?? '',
+            'name'             => input('name'),
+            'email'            => input('email'),
+            'phone'            => input('phone'),
+            'password'         => $_POST['password'] ?? '',
+            'password_confirm' => $_POST['password_confirm'] ?? '',
         ], $role);
 
         if ($err) {
@@ -500,9 +501,22 @@ require __DIR__ . '/../includes/dash-header.php';
           </div>
           <div class="field">
             <label for="password">Password</label>
-            <input id="password" name="password" type="password" minlength="8" required>
+            <?= password_input('password', 'password', [
+                'minlength'    => 8,
+                'required'     => true,
+                'autocomplete' => 'new-password',
+            ]) ?>
             <p class="hint">At least 8 characters. They are emailed a sign-in link and should
                change it straight away.</p>
+          </div>
+          <div class="field">
+            <label for="password_confirm">Confirm password</label>
+            <?= password_input('password_confirm', 'password_confirm', [
+                'minlength'    => 8,
+                'required'     => true,
+                'autocomplete' => 'new-password',
+                'data-match'   => '#password',
+            ]) ?>
           </div>
           <div class="field">
             <label for="newrole">Role</label>

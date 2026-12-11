@@ -12,7 +12,7 @@
   </div><!-- /.dash-main -->
 </div><!-- /.dash-layout -->
 
-<script src="<?= e(asset('js/site.js')) ?>?v=1.0"></script>
+<script src="<?= e(asset('js/site.js')) ?>?v=1.1"></script>
 <script>
   window.CIGA = { base: <?= json_encode(base_url()) ?>, token: <?= json_encode(csrf_token()) ?> };
 

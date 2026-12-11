@@ -113,6 +113,11 @@ function rebuild_thumbnails(int $limit = 400): array
     foreach (all('SELECT file FROM property_images ORDER BY id') as $r) {
         $jobs[] = ['properties', $r['file']];
     }
+    if (table_exists('team_members')) {
+        foreach (all("SELECT photo FROM team_members WHERE photo IS NOT NULL AND photo<>''") as $r) {
+            $jobs[] = ['team', $r['photo']];
+        }
+    }
 
     $made = $shrunk = $missing = $skipped = 0;
 
@@ -167,6 +172,9 @@ function prune_orphan_uploads(): array
         'products'   => 'SELECT file FROM product_images',
         'properties' => 'SELECT file FROM property_images',
     ];
+    if (table_exists('team_members')) {
+        $folders['team'] = "SELECT photo AS file FROM team_members WHERE photo IS NOT NULL AND photo<>''";
+    }
 
     $removed = 0;
     $looked  = 0;

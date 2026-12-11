@@ -377,20 +377,29 @@ require __DIR__ . '/includes/header.php';
 
             <div class="field">
               <label for="current">Current password</label>
-              <input id="current" name="current" type="password" required
-                     autocomplete="current-password">
+              <?= password_input('current', 'current', [
+                  'required'     => true,
+                  'autocomplete' => 'current-password',
+              ]) ?>
             </div>
 
             <div class="field-row">
               <div class="field">
                 <label for="new">New password</label>
-                <input id="new" name="new" type="password" minlength="8" required
-                       autocomplete="new-password">
+                <?= password_input('new', 'new', [
+                    'minlength'    => 8,
+                    'required'     => true,
+                    'autocomplete' => 'new-password',
+                ]) ?>
               </div>
               <div class="field">
                 <label for="confirm">Repeat the new password</label>
-                <input id="confirm" name="confirm" type="password" minlength="8" required
-                       autocomplete="new-password">
+                <?= password_input('confirm', 'confirm', [
+                    'minlength'    => 8,
+                    'required'     => true,
+                    'autocomplete' => 'new-password',
+                    'data-match'   => '#new',
+                ]) ?>
               </div>
             </div>
 

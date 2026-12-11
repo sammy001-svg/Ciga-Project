@@ -877,6 +877,7 @@ function status_badge(string $status): string
     $map = [
         'pending'   => 'warn',  'approved'  => 'ok',    'rejected'  => 'bad',
         'disabled'  => 'muted', 'suspended' => 'bad',   'active'    => 'ok',
+        'hidden'    => 'muted',
         'paid'      => 'ok',    'unpaid'    => 'warn',  'refunded'  => 'muted',
         'processing'=> 'info',  'shipped'   => 'info',  'delivered' => 'ok',
         'cancelled' => 'bad',   'new'       => 'info',  'replied'   => 'ok',
@@ -884,4 +885,57 @@ function status_badge(string $status): string
     ];
     $cls = $map[$status] ?? 'muted';
     return '<span class="badge badge-' . $cls . '">' . e(ucfirst($status)) . '</span>';
+}
+
+/** Render a password input with a show/hide visibility toggle button. */
+function password_input(string $id, string $name, array $attrs = []): string
+{
+    $attrStr = '';
+    foreach ($attrs as $k => $val) {
+        if ($val === true) {
+            $attrStr .= ' ' . e($k);
+        } elseif ($val !== false && $val !== null) {
+            $attrStr .= ' ' . e($k) . '="' . e((string) $val) . '"';
+        }
+    }
+
+    $html = '<div class="pw-wrap">'
+          . '<input id="' . e($id) . '" name="' . e($name) . '" type="password"' . $attrStr . '>'
+          . '<button class="pw-toggle" type="button" aria-label="Show password" aria-pressed="false">'
+          . '<i class="fa fa-eye" aria-hidden="true"></i>'
+          . '</button>'
+          . '</div>';
+
+    if (!empty($attrs['data-match'])) {
+        $html .= '<div class="pw-match" data-match-for="' . e($id) . '" aria-live="polite"></div>';
+    }
+    return $html;
+}
+
+/** Configured social profile links ready for header, footer and SEO metadata. */
+function social_links(): array
+{
+    // Font Awesome 4.7 has no TikTok glyph, so render it as a matching 1em SVG.
+    $tiktokSvg = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"'
+               . ' aria-hidden="true" style="display:inline-block;vertical-align:-0.125em">'
+               . '<path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2'
+               . ' 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33'
+               . ' 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85'
+               . ' 4.85 0 0 1-1-.1z"/></svg>';
+
+    $platforms = [
+        'facebook'  => ['Facebook',    '<i class="fa fa-facebook" aria-hidden="true"></i>'],
+        'twitter'   => ['X / Twitter', '<i class="fa fa-twitter" aria-hidden="true"></i>'],
+        'linkedin'  => ['LinkedIn',    '<i class="fa fa-linkedin" aria-hidden="true"></i>'],
+        'instagram' => ['Instagram',   '<i class="fa fa-instagram" aria-hidden="true"></i>'],
+        'tiktok'    => ['TikTok',      $tiktokSvg],
+    ];
+
+    $out = [];
+    foreach ($platforms as $key => [$label, $icon]) {
+        if ($url = setting($key)) {
+            $out[] = ['key' => $key, 'label' => $label, 'url' => $url, 'icon' => $icon];
+        }
+    }
+    return $out;
 }

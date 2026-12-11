@@ -266,6 +266,9 @@ function create_user(array $d, string $role = 'buyer'): array
     if (strlen($pass) < 8) {
         return [null, 'Your password must be at least 8 characters long.'];
     }
+    if (array_key_exists('password_confirm', $d) && $pass !== (string) $d['password_confirm']) {
+        return [null, 'The two passwords do not match.'];
+    }
     if (one('SELECT id FROM users WHERE email=?', [$email])) {
         return [null, 'An account already uses that email address. Try signing in instead.'];
     }

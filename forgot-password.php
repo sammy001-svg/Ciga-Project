@@ -123,15 +123,23 @@ require __DIR__ . '/includes/header.php';
 
             <div class="field">
               <label for="password">New password</label>
-              <input id="password" name="password" type="password" minlength="8" required
-                     autofocus autocomplete="new-password">
+              <?= password_input('password', 'password', [
+                  'minlength'    => 8,
+                  'required'     => true,
+                  'autofocus'    => true,
+                  'autocomplete' => 'new-password',
+              ]) ?>
               <p class="hint">At least 8 characters.</p>
             </div>
 
             <div class="field">
               <label for="confirm">Repeat the new password</label>
-              <input id="confirm" name="confirm" type="password" minlength="8" required
-                     autocomplete="new-password">
+              <?= password_input('confirm', 'confirm', [
+                  'minlength'    => 8,
+                  'required'     => true,
+                  'autocomplete' => 'new-password',
+                  'data-match'   => '#password',
+              ]) ?>
             </div>
 
             <button class="btn btn-lg btn-block" type="submit">

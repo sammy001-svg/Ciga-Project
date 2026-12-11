@@ -32,6 +32,7 @@ sm(url(),                    null, 'daily',   '1.0');
 sm(url('marketplace.php'),   null, 'daily',   '0.9');
 sm(url('sellers.php'),       null, 'weekly',  '0.7');
 sm(url('about.php'),         null, 'monthly', '0.6');
+sm(url('team.php'),          null, 'weekly',  '0.7');
 sm(url('contact.php'),       null, 'monthly', '0.6');
 sm(url('become-seller.php'), null, 'monthly', '0.7');
 sm(url('terms.php'),         null, 'yearly',  '0.3');

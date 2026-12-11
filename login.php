@@ -60,7 +60,10 @@ require __DIR__ . '/includes/header.php';
 
           <div class="field">
             <label for="password">Password</label>
-            <input id="password" name="password" type="password" required autocomplete="current-password">
+            <?= password_input('password', 'password', [
+                'required'     => true,
+                'autocomplete' => 'current-password',
+            ]) ?>
           </div>
 
           <div class="flex between items-center mb-2 wrap-flex" style="gap:10px">

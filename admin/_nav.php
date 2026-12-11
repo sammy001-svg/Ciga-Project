@@ -42,9 +42,10 @@ $dashNav  = [
         ['Reviews',    'reviews.php',    'fa-star-o',        $pendingReviews ?: null],
     ],
     'People' => [
-        ['Sellers',    'sellers.php', 'fa-shopping-bag', $pendingSellers ?: null],
-        ['Users',      'users.php',   'fa-users',        null],
-        ['Payouts',    'payouts.php', 'fa-money',        $duePayouts ?: null],
+        ['Sellers',       'sellers.php', 'fa-shopping-bag', $pendingSellers ?: null],
+        ['Users',         'users.php',   'fa-users',        null],
+        ['Board & Staff', 'team.php',    'fa-id-badge',     null],
+        ['Payouts',       'payouts.php', 'fa-money',        $duePayouts ?: null],
     ],
     'Subscriptions' => [
         ['Packages',      'packages.php',      'fa-tags',        null],
