@@ -42,6 +42,12 @@ function product_card(array $p): void
               <?= e($p['shop_name']) ?></a>
             <?php if (!empty($p['shop_city'])): ?>· <?= e($p['shop_city']) ?><?php endif; ?>
           </span>
+        <?php else: ?>
+          <span class="product-shop">
+            <i class="fa fa-check-circle"></i>
+            <a href="<?= e(url('marketplace.php?ciga=1')) ?>"><?= e(SITE_SHORT) ?></a>
+            <?php if (!empty($p['location'])): ?>· <?= e($p['location']) ?><?php endif; ?>
+          </span>
         <?php endif; ?>
 
         <?php if (!empty($p['rating'])): ?>

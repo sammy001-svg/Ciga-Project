@@ -91,6 +91,21 @@ if (is_post()) {
                 flash('Commission for “' . $seller['shop_name'] . '” is now '
                     . number_format($rate, 1) . '%.', 'success');
                 break;
+
+            case 'delete':
+                delete_seller_record($id);
+                $owner = one('SELECT id, role, email FROM users WHERE id=?', [(int) $seller['user_id']]);
+                if ($owner) {
+                    if (str_ends_with($owner['email'], '@sample.invalid') && $owner['role'] !== 'admin') {
+                        delete_user_record((int) $owner['id']);
+                    } elseif ($owner['role'] === 'seller') {
+                        update('users', ['role' => 'buyer'], 'id=?', [(int) $owner['id']]);
+                    }
+                }
+                log_activity('seller_delete', 'Deleted the shop "' . $seller['shop_name'] . '"');
+                flash('“' . $seller['shop_name'] . '” and all of its products have been deleted.', 'success');
+                redirect('admin/sellers.php' . (input('back') ? '?' . input('back') : ''));
+                break;
         }
     }
 
@@ -357,6 +372,17 @@ if ($viewId) {
                 <i class="fa fa-external-link"></i> View the public shop page
               </a>
             <?php endif; ?>
+
+            <hr style="margin:1.2rem 0">
+            <form method="post"
+                  data-confirm="Delete “<?= e($s['shop_name']) ?>” and all of its products? Past orders stay on record, and this cannot be undone.">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="id" value="<?= $viewId ?>">
+              <button class="btn btn-sm btn-danger btn-block" type="submit">
+                <i class="fa fa-trash-o"></i> Delete this seller
+              </button>
+            </form>
           </div>
         </div>
       </div>
@@ -516,6 +542,16 @@ require __DIR__ . '/../includes/dash-header.php';
                       <button class="act act-ok" type="submit" title="Reinstate"><i class="fa fa-undo"></i></button>
                     </form>
                   <?php endif; ?>
+
+                  <form method="post"
+                        data-confirm="Delete “<?= e($s['shop_name']) ?>” and all of its products? Past orders stay on record, and this cannot be undone.">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
+                    <input type="hidden" name="back" value="status=<?= e($status) ?>">
+                    <button class="act act-bad" type="submit" title="Delete seller">
+                      <i class="fa fa-trash-o"></i></button>
+                  </form>
                 </div>
               </td>
             </tr>

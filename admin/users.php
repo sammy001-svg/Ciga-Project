@@ -106,6 +106,21 @@ if (is_post()) {
                     : 'The link was created but the email could not be sent. Check the mail '
                       . 'settings on your hosting.', $sent ? 'success' : 'warn');
                 break;
+
+            case 'delete':
+                if ($user['role'] === 'admin') {
+                    $admins = (int) val("SELECT COUNT(*) FROM users WHERE role='admin'", [], 0);
+                    if ($admins <= 1) {
+                        flash('This is the only administrator account, so it cannot be deleted.', 'error');
+                        break;
+                    }
+                }
+                delete_user_record($id);
+                log_activity('user_delete', 'Deleted the account ' . $user['email']);
+                flash($user['name'] . ' (' . $user['email'] . ') has been deleted.', 'success');
+                $backRole = input('back_role');
+                redirect('admin/users.php' . ($backRole ? '?role=' . urlencode($backRole) : ''));
+                break;
         }
     }
 
@@ -271,6 +286,20 @@ if ($viewId) {
                 <i class="fa fa-key"></i> Send a password reset link
               </button>
             </form>
+
+            <?php if ((int) $u['id'] !== (int) $me['id']): ?>
+              <hr style="margin:1.2rem 0">
+              <form method="post"
+                    data-confirm="Delete <?= e($u['name']) ?> (<?= e($u['email']) ?>)?<?= $shop ? ' Their shop and all of its products will also be deleted.' : ' Past orders stay on record.' ?> This cannot be undone.">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="<?= $viewId ?>">
+                <input type="hidden" name="back" value="id=<?= $viewId ?>">
+                <button class="btn btn-sm btn-danger btn-block" type="submit">
+                  <i class="fa fa-trash-o"></i> Delete this account
+                </button>
+              </form>
+            <?php endif; ?>
           </div>
         </div>
       </div>
@@ -406,9 +435,25 @@ require __DIR__ . '/../includes/dash-header.php';
                   <td><span class="small"><?= e(date_nice($u['created_at'])) ?></span></td>
                   <td><?= status_badge($u['status']) ?></td>
                   <td>
-                    <a class="act" title="Open"
-                       href="<?= e(url('admin/users.php?id=' . (int) $u['id'])) ?>">
-                      <i class="fa fa-eye"></i></a>
+                    <div class="row-actions">
+                      <a class="act" title="Open"
+                         href="<?= e(url('admin/users.php?id=' . (int) $u['id'])) ?>">
+                        <i class="fa fa-eye"></i></a>
+                      <?php if ((int) $u['id'] !== (int) $me['id']): ?>
+                        <form method="post"
+                              data-confirm="Delete <?= e($u['name']) ?> (<?= e($u['email']) ?>)?<?= $u['shop_name'] ? ' Their shop and all of its products will also be deleted.' : ' Past orders stay on record.' ?> This cannot be undone.">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="action" value="delete">
+                          <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                          <?php if ($role !== ''): ?>
+                            <input type="hidden" name="back_role" value="<?= e($role) ?>">
+                            <input type="hidden" name="back" value="role=<?= e($role) ?>">
+                          <?php endif; ?>
+                          <button class="act act-bad" type="submit" title="Delete account">
+                            <i class="fa fa-trash-o"></i></button>
+                        </form>
+                      <?php endif; ?>
+                    </div>
                   </td>
                 </tr>
               <?php endforeach; ?>

@@ -10,6 +10,7 @@ $filters = [
     'q'        => input('q'),
     'category' => input('category'),
     'seller'   => input('seller'),
+    'ciga'     => input('ciga'),
     'min'      => input('min'),
     'max'      => input('max'),
     'sort'     => input('sort', 'newest'),
@@ -29,9 +30,12 @@ $activeCat = $filters['category']
     ? one('SELECT * FROM categories WHERE slug=?', [$filters['category']])
     : null;
 
-$barTitle = $shop ? $shop['shop_name'] : ($activeCat ? $activeCat['name'] : 'Marketplace');
-$crumbs   = $shop || $activeCat ? ['Marketplace' => 'marketplace.php', $barTitle => null]
-                                : ['Marketplace' => null];
+$barTitle = $shop
+    ? $shop['shop_name']
+    : ($filters['ciga'] ? SITE_SHORT . ' Products' : ($activeCat ? $activeCat['name'] : 'Marketplace'));
+$crumbs   = $shop || $activeCat || $filters['ciga']
+    ? ['Marketplace' => 'marketplace.php', $barTitle => null]
+    : ['Marketplace' => null];
 $barImage = 'mining.jpg';
 
 $pageTitle = $barTitle . ' — ' . SITE_SHORT . ' Marketplace';
@@ -109,6 +113,9 @@ require __DIR__ . '/includes/header.php';
           <?php if ($filters['seller']): ?>
             <input type="hidden" name="seller" value="<?= e($filters['seller']) ?>">
           <?php endif; ?>
+          <?php if ($filters['ciga']): ?>
+            <input type="hidden" name="ciga" value="<?= e($filters['ciga']) ?>">
+          <?php endif; ?>
 
           <div class="filter-group">
             <label class="label">Category</label>
@@ -173,7 +180,7 @@ require __DIR__ . '/includes/header.php';
           </p>
 
           <form class="toolbar-right" method="get" action="<?= e(url('marketplace.php')) ?>">
-            <?php foreach (['q', 'category', 'seller', 'min', 'max'] as $keep): ?>
+            <?php foreach (['q', 'category', 'seller', 'ciga', 'min', 'max'] as $keep): ?>
               <?php if ($filters[$keep] !== ''): ?>
                 <input type="hidden" name="<?= e($keep) ?>" value="<?= e($filters[$keep]) ?>">
               <?php endif; ?>

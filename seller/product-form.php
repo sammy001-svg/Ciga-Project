@@ -27,23 +27,9 @@ if (!$editing && !can_post_product($seller, $capWhy)) {
 
 $cats = all("SELECT id,name FROM categories WHERE status='active' ORDER BY sort,name");
 
-$v = [
-    'name'        => $product['name']        ?? '',
-    'category_id' => $product['category_id'] ?? '',
-    'sku'         => $product['sku']         ?? '',
-    'short_desc'  => $product['short_desc']  ?? '',
-    'description' => $product['description'] ?? '',
-    'price'       => $product['price']       ?? '',
-    'sale_price'  => (float) ($product['sale_price'] ?? 0) > 0 ? $product['sale_price'] : '',
-    'unit'        => $product['unit']        ?? 'piece',
-    'stock'       => $product['stock']       ?? '',
-    'min_order'   => $product['min_order']   ?? 1,
-    'location'    => $product['location']    ?? ($seller['city'] ?? ''),
-];
+$v      = product_form_defaults($product, $seller['city'] ?? '');
 $errors = [];
-
-$units = ['piece', 'kg', 'tonne', 'bag', 'litre', 'metre', 'box', 'carton', 'bundle',
-          'head', 'dozen', 'pack', 'set', 'hour', 'day', 'service'];
+$units  = product_units();
 
 /* ------------------------------------------------------- delete one image */
 
@@ -69,57 +55,14 @@ if (is_post() && input('action') === 'save') {
         $v[$k] = input($k);
     }
 
-    if (mb_strlen(trim($v['name'])) < 3)              $errors['name']  = 'Give the product a clear name.';
-    if (!is_numeric($v['price']) || (float) $v['price'] <= 0)
-                                                      $errors['price'] = 'Give a price greater than zero.';
-    if ($v['sale_price'] !== '' && (float) $v['sale_price'] >= (float) $v['price'])
-                                                      $errors['sale_price'] = 'The sale price must be below the normal price.';
-    if ($v['stock'] === '' || (int) $v['stock'] < 0)   $errors['stock'] = 'Give the quantity you have available.';
-    if (mb_strlen(trim($v['short_desc'])) < 10)       $errors['short_desc'] = 'Write a one-line summary buyers will see in the listing.';
-
-    // Collect any new uploads before writing, so a bad file stops the save.
-    $newFiles = [];
-    foreach (files_list('images') as $f) {
-        $stored = save_image($f, 'products', $imgErr);
-        if (!$stored) {
-            $errors['images'] = $imgErr;
-            break;
-        }
-        $newFiles[] = $stored;
-    }
-
-    $existingImages = $editing
-        ? (int) val('SELECT COUNT(*) FROM product_images WHERE product_id=?', [$id], 0)
-        : 0;
-
-    if (!$editing && !$newFiles && !isset($errors['images'])) {
-        $errors['images'] = 'Please add at least one photo — listings with a photo sell far better.';
-    }
+    [$errors, $newFiles] = product_validate_and_upload($v, !$editing);
 
     if ($errors) {
-        // Nothing is saved, so discard any file we already moved.
-        foreach ($newFiles as $f) {
-            delete_upload($f, 'products');
-        }
         flash('Please check the highlighted fields below.', 'error');
 
     } else {
         $auto = setting('auto_approve_products', '0') === '1';
-
-        $data = [
-            'category_id' => $v['category_id'] !== '' ? (int) $v['category_id'] : null,
-            'name'        => mb_substr(trim($v['name']), 0, 200),
-            'sku'         => mb_substr($v['sku'], 0, 80) ?: null,
-            'short_desc'  => mb_substr(trim($v['short_desc']), 0, 400),
-            'description' => mb_substr($v['description'], 0, 20000),
-            'price'       => round((float) $v['price'], 2),
-            'sale_price'  => $v['sale_price'] !== '' ? round((float) $v['sale_price'], 2) : 0,
-            'unit'        => in_array($v['unit'], $units, true) ? $v['unit'] : 'piece',
-            'stock'       => max(0, (int) $v['stock']),
-            'min_order'   => max(1, (int) $v['min_order']),
-            'location'    => mb_substr($v['location'], 0, 140),
-            'updated_at'  => date('Y-m-d H:i:s'),
-        ];
+        $data = product_build_payload($v);
 
         if ($editing) {
             // An edit goes back for approval unless auto-approval is on.
@@ -152,15 +95,7 @@ if (is_post() && input('action') === 'save') {
             );
         }
 
-        $sort = (int) val('SELECT COALESCE(MAX(sort),0) FROM product_images WHERE product_id=?',
-                          [$productId], 0);
-        foreach ($newFiles as $f) {
-            insert('product_images', [
-                'product_id' => $productId,
-                'file'       => $f,
-                'sort'       => ++$sort,
-            ]);
-        }
+        product_attach_images($productId, $newFiles);
 
         flash($auto
             ? ($editing ? 'Your changes are live.' : 'Your product is live on the marketplace.')

@@ -28,11 +28,16 @@ $lines = all(
 /* Group the lines by seller, because fulfilment is per seller. */
 $bySeller = [];
 foreach ($lines as $l) {
-    $key = $l['shop_name'] ?: 'Unassigned';
+    $key = $l['shop_name']
+        ?: (!$l['seller_id'] && $l['product_id'] ? SITE_SHORT . ' (CIGA Product)' : 'Unassigned');
     $bySeller[$key][] = $l;
 }
 
 $commission = array_sum(array_map(fn($l) => (float) $l['commission'], $lines));
+$toSellers  = array_sum(array_map(
+    fn($l) => $l['seller_id'] ? ((float) $l['subtotal'] - (float) $l['commission']) : 0.0,
+    $lines
+));
 
 $dashTitle   = 'Order ' . $order['order_no'];
 $dashSub     = 'Placed ' . datetime_nice($order['created_at']);
@@ -180,7 +185,7 @@ require __DIR__ . '/../includes/dash-header.php';
         <div class="summary-row"><span>Delivery</span><span><?= e(money($order['shipping'])) ?></span></div>
         <div class="summary-row"><span>Commission to us</span><span><?= e(money($commission)) ?></span></div>
         <div class="summary-row"><span>To sellers</span>
-          <span><?= e(money((float) $order['subtotal'] - $commission)) ?></span></div>
+          <span><?= e(money($toSellers)) ?></span></div>
         <div class="summary-total"><span>Order total</span>
           <strong><?= e(money($order['total'])) ?></strong></div>
 

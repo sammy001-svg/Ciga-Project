@@ -225,7 +225,7 @@ function place_order(array $buyer): array
                 'price'      => $price,
                 'qty'        => $qty,
                 'subtotal'   => $sub,
-                'commission' => round($sub * $rate / 100, 2),
+                'commission' => !empty($it['seller_id']) ? round($sub * $rate / 100, 2) : 0.00,
                 'status'     => 'pending',
             ]);
 
@@ -285,7 +285,7 @@ function notify_order(int $orderId): void
     );
 
     // One note per seller involved.
-    $sellerIds = array_unique(array_column($items, 'seller_id'));
+    $sellerIds = array_unique(array_filter(array_column($items, 'seller_id'), fn($v) => $v !== null));
     foreach ($sellerIds as $sid) {
         $seller = one('SELECT s.shop_name, u.email, u.name FROM sellers s
                         JOIN users u ON u.id=s.user_id WHERE s.id=?', [$sid]);
@@ -336,6 +336,9 @@ function find_products(array $f = []): array
     if (!empty($f['seller'])) {
         $where[]  = '(s.slug = ? OR s.id = ?)';
         array_push($params, $f['seller'], (int) $f['seller']);
+    }
+    if (!empty($f['ciga'])) {
+        $where[] = 'p.seller_id IS NULL';
     }
     if (!empty($f['min'])) {
         $where[]  = 'COALESCE(NULLIF(p.sale_price,0), p.price) >= ?';

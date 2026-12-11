@@ -37,10 +37,7 @@ if (is_post()) {
                 break;
 
             case 'delete':
-                foreach (all('SELECT file FROM product_images WHERE product_id=?', [$id]) as $img) {
-                    delete_upload($img['file'], 'products');
-                }
-                q('DELETE FROM products WHERE id=? AND seller_id=?', [$id, $sellerId]);
+                delete_product_record($id);
                 log_activity('product_delete', 'Deleted product "' . $p['name'] . '"');
                 flash('“' . $p['name'] . '” has been deleted.', 'success');
                 break;

@@ -148,6 +148,9 @@ if ($product['category_name']) {
 if ($product['shop_name']) {
     $jsonLd['brand']  = ['@type' => 'Brand', 'name' => $product['shop_name']];
     $jsonLd['offers']['seller'] = ['@type' => 'Organization', 'name' => $product['shop_name']];
+} else {
+    $jsonLd['brand']  = ['@type' => 'Brand', 'name' => SITE_SHORT];
+    $jsonLd['offers']['seller'] = ['@type' => 'Organization', 'name' => SITE_NAME];
 }
 
 $reviewCount = count($product['reviews'] ?? []);
@@ -313,6 +316,24 @@ require __DIR__ . '/includes/header.php';
               <a class="btn btn-sm btn-outline"
                  href="<?= e(url('shop.php?slug=' . urlencode($product['shop_slug']))) ?>">
                 See all their products
+              </a>
+            </div>
+          </div>
+        <?php else: ?>
+          <div class="seller-box mt-3">
+            <img class="shop-logo" src="<?= e(asset('img/logo-icon.png')) ?>" alt="<?= e(SITE_SHORT) ?>">
+            <div style="flex:1">
+              <h5>
+                <?= e(SITE_SHORT) ?>
+                <span class="badge badge-ok"><i class="fa fa-shield"></i> CIGA Product</span>
+              </h5>
+              <p>
+                <i class="fa fa-map-marker"></i>
+                <?= e($product['location'] ?: address_short() ?: 'Liberia') ?>
+                &nbsp;·&nbsp; Official <?= e(SITE_NAME) ?> listing
+              </p>
+              <a class="btn btn-sm btn-outline" href="<?= e(url('marketplace.php?ciga=1')) ?>">
+                See all CIGA products
               </a>
             </div>
           </div>

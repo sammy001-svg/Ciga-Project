@@ -81,13 +81,10 @@ if (is_post()) {
                 break;
 
             case 'delete':
-                foreach (all('SELECT file FROM product_images WHERE product_id=?', [$id]) as $img) {
-                    delete_upload($img['file'], 'products');
-                }
-                q('DELETE FROM products WHERE id=?', [$id]);
+                delete_product_record($id);
                 log_activity('product_delete', 'Deleted the listing "' . $p['name'] . '"');
                 flash('That listing has been deleted.', 'success');
-                redirect('admin/products.php');
+                redirect('admin/products.php' . (input('back') ? '?' . input('back') : ''));
                 break;
         }
     }
@@ -118,7 +115,9 @@ if ($viewId) {
 
     $dashTitle   = 'Review listing';
     $dashSub     = $p['name'];
-    $dashActions = '<a class="btn btn-sm btn-outline" href="' . e(url('admin/products.php'))
+    $dashActions = '<a class="btn btn-sm" href="' . e(url('admin/product-form.php?id=' . $viewId))
+                 . '"><i class="fa fa-pencil"></i> Edit</a> '
+                 . '<a class="btn btn-sm btn-outline" href="' . e(url('admin/products.php'))
                  . '"><i class="fa fa-arrow-left"></i> All products</a>';
 
     require __DIR__ . '/../includes/dash-header.php';
@@ -205,7 +204,11 @@ if ($viewId) {
                 <i class="fa fa-shopping-bag"></i> Open the seller profile
               </a>
             <?php else: ?>
-              <p class="muted small">This listing has no seller attached.</p>
+              <p style="margin-bottom:.6rem">
+                <span class="badge badge-ok"><i class="fa fa-shield"></i> CIGA Product</span>
+              </p>
+              <p class="muted small">Official <?= e(SITE_SHORT) ?> product added from the admin
+                portal (no external seller or commission).</p>
             <?php endif; ?>
           </div>
         </div>
@@ -241,6 +244,11 @@ if ($viewId) {
                 <i class="fa fa-external-link"></i> View it on the site
               </a>
             <?php endif; ?>
+
+            <a class="btn btn-sm btn-outline btn-block mb-2"
+               href="<?= e(url('admin/product-form.php?id=' . $viewId)) ?>">
+              <i class="fa fa-pencil"></i> Edit product details
+            </a>
 
             <form method="post" class="mb-2">
               <?= csrf_field() ?>
@@ -320,6 +328,9 @@ if (in_array($status, ['pending', 'approved', 'rejected', 'disabled'], true)) {
 if ($status === 'featured') {
     $where[] = 'p.featured = 1';
 }
+if ($status === 'ciga') {
+    $where[] = 'p.seller_id IS NULL';
+}
 if ($sellerId) {
     $where[]  = 'p.seller_id = ?';
     $params[] = $sellerId;
@@ -329,9 +340,9 @@ if ($catId) {
     $params[] = $catId;
 }
 if ($search !== '') {
-    $where[]  = '(p.name LIKE ? OR p.sku LIKE ? OR s.shop_name LIKE ?)';
+    $where[]  = '(p.name LIKE ? OR p.sku LIKE ? OR COALESCE(s.shop_name, ?) LIKE ?)';
     $like     = '%' . $search . '%';
-    array_push($params, $like, $like, $like);
+    array_push($params, $like, $like, SITE_SHORT . ' CIGA', $like);
 }
 
 $base = ' FROM products p
@@ -356,11 +367,14 @@ foreach (all('SELECT status, COUNT(*) n FROM products GROUP BY status') as $c) {
 }
 $counts['all']      = array_sum($counts);
 $counts['featured'] = (int) val('SELECT COUNT(*) FROM products WHERE featured=1', [], 0);
+$counts['ciga']     = (int) val('SELECT COUNT(*) FROM products WHERE seller_id IS NULL', [], 0);
 
 $cats = all("SELECT id,name FROM categories ORDER BY sort,name");
 
-$dashTitle = 'Products';
-$dashSub   = $total . ' ' . ($total === 1 ? 'listing' : 'listings');
+$dashTitle   = 'Products';
+$dashSub     = $total . ' ' . ($total === 1 ? 'listing' : 'listings');
+$dashActions = '<a class="btn btn-sm" href="' . e(url('admin/product-form.php'))
+             . '"><i class="fa fa-plus"></i> Add CIGA product</a>';
 
 require __DIR__ . '/../includes/dash-header.php';
 ?>
@@ -368,6 +382,7 @@ require __DIR__ . '/../includes/dash-header.php';
 <div class="dash-tabs">
   <?php foreach ([
       ''          => 'All',
+      'ciga'      => 'CIGA products',
       'pending'   => 'Awaiting approval',
       'approved'  => 'Live',
       'rejected'  => 'Sent back',
@@ -442,7 +457,7 @@ require __DIR__ . '/../includes/dash-header.php';
                   <a href="<?= e(url('admin/sellers.php?id=' . (int) $p['shop_id'])) ?>">
                     <?= e(excerpt($p['shop_name'], 24)) ?></a>
                 <?php else: ?>
-                  <span class="muted">—</span>
+                  <span class="badge badge-ok"><i class="fa fa-shield"></i> CIGA Product</span>
                 <?php endif; ?>
               </td>
               <td class="num"><strong><?= e(money(effective_price($p))) ?></strong>
@@ -455,6 +470,9 @@ require __DIR__ . '/../includes/dash-header.php';
                   <a class="act" title="Review"
                      href="<?= e(url('admin/products.php?id=' . (int) $p['id'])) ?>">
                     <i class="fa fa-eye"></i></a>
+                  <a class="act" title="Edit"
+                     href="<?= e(url('admin/product-form.php?id=' . (int) $p['id'])) ?>">
+                    <i class="fa fa-pencil"></i></a>
 
                   <?php if ($p['status'] !== 'approved'): ?>
                     <form method="post">
@@ -484,6 +502,16 @@ require __DIR__ . '/../includes/dash-header.php';
                         <i class="fa fa-eye-slash"></i></button>
                     </form>
                   <?php endif; ?>
+
+                  <form method="post"
+                        data-confirm="Delete “<?= e($p['name']) ?>” for good? This cannot be undone.">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                    <input type="hidden" name="back" value="status=<?= e($status) ?>">
+                    <button class="act act-bad" type="submit" title="Delete">
+                      <i class="fa fa-trash-o"></i></button>
+                  </form>
                 </div>
               </td>
             </tr>

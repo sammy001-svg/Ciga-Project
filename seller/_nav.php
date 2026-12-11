@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/cart.php';   // effective_price(), stars(), order helpers
+require_once __DIR__ . '/../includes/products.php';
 require_seller();
 
 $seller = current_seller();

@@ -92,6 +92,8 @@ require __DIR__ . '/includes/header.php';
                           <span>
                             <?php if ($it['shop_name']): ?>
                               <i class="fa fa-shopping-bag"></i> <?= e($it['shop_name']) ?>
+                            <?php else: ?>
+                              <i class="fa fa-shield"></i> <?= e(SITE_SHORT) ?> (CIGA Product)
                             <?php endif; ?>
                           </span>
                           <?php if ($withdrawn): ?>

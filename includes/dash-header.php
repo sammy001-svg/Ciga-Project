@@ -17,7 +17,7 @@ require_once __DIR__ . '/auth.php';
 
 $me       = current_user();
 $dashArea = $dashArea ?? 'seller';
-$current  = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$current  = $dashCurrent ?? basename($_SERVER['SCRIPT_NAME'] ?? '');
 $prefix   = $dashArea . '/';
 ?>
 <!DOCTYPE html>

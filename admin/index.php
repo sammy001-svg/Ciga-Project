@@ -87,6 +87,7 @@ $actionIcons = [
     'product_create' => 'fa-plus',      'product_update'=> 'fa-pencil',
     'product_delete' => 'fa-trash-o',   'seller_apply'  => 'fa-shopping-bag',
     'seller_approve' => 'fa-check',     'seller_reject' => 'fa-ban',
+    'seller_delete'  => 'fa-trash-o',   'user_delete'   => 'fa-trash-o',
     'product_approve'=> 'fa-check',     'product_reject'=> 'fa-ban',
     'shop_update'    => 'fa-pencil',    'password_change'=> 'fa-key',
     'password_reset' => 'fa-key',       'settings_save' => 'fa-cog',
@@ -379,7 +380,7 @@ if ($duePayouts)      $todo[] = [$duePayouts,      'payout',              'payou
                   <?= e(excerpt($p['name'], 30)) ?>
                 </strong>
                 <span class="small muted">
-                  <?= e($p['shop_name'] ?: '—') ?> · <?= e(money($p['price'])) ?>
+                  <?= e($p['shop_name'] ?: SITE_SHORT . ' (CIGA)') ?> · <?= e(money($p['price'])) ?>
                 </span>
               </div>
               <a class="act" title="Review"
